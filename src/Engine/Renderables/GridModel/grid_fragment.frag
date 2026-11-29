@@ -11,6 +11,7 @@ in VS_OUT {
     vec2 TexCoords;
 } fs_in;
 
+
 uniform sampler2D floorTexture;
 uniform bool gamma;
 

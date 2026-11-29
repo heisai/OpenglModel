@@ -8,10 +8,10 @@ namespace {
 	const GLintptr     kNormalOffset  = static_cast<GLintptr>(offsetof(Vertex, normal));
 }
 /// <summary>
-/// ����һ�� GeneralModel ���󣬳�ʼ��ͼ�������ģ����ɫ����
+/// 构造通用模型并准备选中轮廓渲染资源。
 /// </summary>
-/// <param name="type">�������͡�</param>
-/// <param name="shader">��ɫ���Ĺ���ָ�룬Ĭ��Ϊ nullptr��</param>
+// 轮廓着色器用于绘制选中模型的外沿。
+// 计时器为模型动画效果提供运行时间。
 GeneralModel::GeneralModel(OperatorAction type, std::shared_ptr<Shader> shader /*= nullptr*/):
 	GraphicsEngine(type,shader)
 {
@@ -20,26 +20,26 @@ GeneralModel::GeneralModel(OperatorAction type, std::shared_ptr<Shader> shader /
 }
 
 /// <summary>
-/// ��Ⱦģ�ͣ�����������ɫ���ѡ��ģ�����Ч����
+/// 绘制网格主体，并将模型标记写入模板缓冲区。
 ///
-/// ��Ⱦ���̷�Ϊ�����׶Σ�
+/// 使用当前视图、投影和模型矩阵设置主体着色器。
 ///
-/// **�׶�һ��������Ⱦ**
-/// - ����ģ�����Ϊʼ��ͨ����GL_ALWAYS��������ͨ����Ƭ��д��ģ�建������ֵΪ 1����
-/// - ��Ĭ����ɫ�����ϴ� MVP ����model / view / projection����
-/// - ���ù�Դ���ԣ�λ�á������⡢�����䡢���淴�䣩��������ԣ�ͬ�� + ����ȣ���
-/// - �ϴ�����ʱ�䣨���ڶ��㶯�����뼸�α�ը��־��geom_flag����
-/// - ���� glDrawElements ��������ͼԪ����������ơ�
+/// 将相机世界坐标和材质光照参数传入着色器。
+/// 将计时器产生的时间值用于连续动画效果。
+/// 根据网格索引数据绘制主体三角形。
+/// 选中模型时绘制放大后的轮廓。
+/// 轮廓绘制期间关闭深度测试以避免主体遮挡外沿。
+/// 使用模板测试限制轮廓只显示在主体外侧。
 ///
-/// **�׶ζ��������Ⱦ������ selected_ Ϊ true ʱִ�У�**
-/// - �÷�֧�� [[unlikely]] ��ע��ΪС����·����
-/// - ��ģ����Ը�Ϊ GL_NOTEQUAL��ʹ�����ɫ������������֮������ء�
-/// - ������Ȳ��ԣ�ȷ�����ʼ�տɼ���
-/// - ʹ�� kOutlineScale ��ģ�;����������ţ������Դ���ԭģ�͵������ǡ�
-/// - �� stencil_shader_ �������ϴ� MVP��������߼����塣
+/// 模型主体绘制时会向模板缓冲区写入标记值。
+/// 轮廓模型使用统一缩放比例扩张网格边界。
+/// 主体与轮廓共用同一组顶点和索引数据。
+/// 轮廓绘制结束后恢复模板写入掩码。
+/// 重置模板比较函数以供后续对象正常绘制。
+/// 恢复深度测试，避免影响场景中的其他模型。
 ///
-/// ��Ⱦ������ָ�ģ�建��д��Ȩ�ޡ�����ģ�����������������������Ȳ��ԣ�
-/// �Ա�֤������Ⱦ����״̬��ȷ��
+/// 轮廓渲染只在模型被选中时执行。
+/// 绘制完成后恢复本函数修改的 OpenGL 状态。
 /// </summary>
 void GeneralModel::Draw()
 {
@@ -51,22 +51,22 @@ void GeneralModel::Draw()
 	default_shader_->setMat4("projection", mvp_data_->projection_);
 	default_shader_->setMat4("model", mvp_data_->model_);
 
-	//���ù�Դ����
+	// 从视图矩阵的逆矩阵提取相机在世界空间中的位置。
 	default_shader_->setVec3("viewPos", glm::vec3(glm::inverse(mvp_data_->view_)[3]));
-	//���ò�������
+	// 将材质光照参数传入主体着色器。
 	default_shader_->setVec3("material.ambient", 1.2f, 1.0f, 2.0f);
 	default_shader_->setVec3("material.diffuse", 0.2f, 0.2f, 0.2f);
 	default_shader_->setVec3("material.specular", 0.5f, 0.5f, 0.5f);
 	default_shader_->setFloat("material.shininess", 32.0f);
 
-	// �� �޸�����ת float �ٳ������� qint64 ������ʧС������
+	// 传入运行时间以驱动着色器中的动画效果。
 	default_shader_->setFloat("time", static_cast<float>(elapsed_timer.elapsed()) / kTimeScale);
 	default_shader_->setBool("geom_flag", mvp_data_->blasting_flag_);
 	glBindVertexArray(mesh_data_->vao_);
-	// �� ��ʽխ��ת����size_t �� GLsizei
+	// 根据索引缓冲区提交模型主体网格。
 	glDrawElements(GL_TRIANGLES, static_cast<GLsizei>(mesh_data_->data_.indices.size()), GL_UNSIGNED_INT, nullptr);
 
-	// �� [[unlikely]]��ѡ����С���ʷ�֧
+	// 模板测试确保轮廓仅绘制在主体轮廓之外。
 	if (selected_) [[unlikely]]
 	{
 		glStencilFunc(GL_NOTEQUAL, 1, 0xFF);
@@ -88,7 +88,7 @@ void GeneralModel::Draw()
 
 void GeneralModel::InitBufferData()
 {
-	// �� [[likely]]��shader ͨ���ǿ�
+	// 编译并链接主体着色器程序。
 	if (default_shader_) [[likely]]
 	{
 		default_shader_->CreatProgram();
@@ -98,11 +98,11 @@ void GeneralModel::InitBufferData()
 		stencil_shader_->CreatProgram();
 	}
 
-	// �����������
+	// 创建并绑定模型顶点数组对象。
 	glGenVertexArrays(1, &mesh_data_->vao_);
 	glBindVertexArray(mesh_data_->vao_);
 
-	// �� std::span::size_bytes()������ֶ� size() * sizeof(T)���������ͼ������
+	// 创建顶点缓冲区并上传模型顶点数据。
 	glGenBuffers(1, &mesh_data_->vbo_);
 	glBindBuffer(GL_ARRAY_BUFFER, mesh_data_->vbo_);
 	{
@@ -117,7 +117,7 @@ void GeneralModel::InitBufferData()
 		glBufferData(GL_ELEMENT_ARRAY_BUFFER, static_cast<GLsizeiptr>(idxSpan.size_bytes()), idxSpan.data(), GL_STATIC_DRAW);
 	}
 
-	// �� nullptr ��� (void*)0��reinterpret_cast ��� C ���ָ��ת��
+	// 配置顶点位置属性，步长由 Vertex 结构决定。
 	glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, kVertexStride, nullptr);
 	glEnableVertexAttribArray(0);
 

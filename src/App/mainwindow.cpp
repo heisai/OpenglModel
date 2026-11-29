@@ -25,21 +25,38 @@ void MainWindow::InitConnect()
         connect(action, &QAction::triggered, this, &MainWindow::operatorModel, Qt::UniqueConnection);
     }
 
-    // ¸üÐÂÄ£ÐÍ¼¯ºÏÊ÷Item Ñ¡ÖÐ×´Ì¬
+    // æ¨¡åž‹é€‰æ‹©å˜åŒ–æ—¶åŒæ­¥æ›´æ–°å·¦ä¾§é›†åˆæ ‘ä¸­çš„å½“å‰é¡¹ã€‚
     connect(manage_engine_moudle_.get(), &ManageEngine::selectModelSignals,
             [this](const QString model_uuid)
             {
-                const auto &graphics = manage_engine_moudle_->list_graphic_;
-                const auto selected = std::find_if(graphics.begin(), graphics.end(), [&model_uuid](const auto &graphic)
-                                                   { return graphic->getModelName() == model_uuid; });
-                ui->widget->updateTreewidgetItem(model_uuid,
-                                                 selected != graphics.end() &&
-                                                     (*selected)->getModeltype() == OperatorAction::CreatLight);
+                ui->widget->updateTreewidgetItem(model_uuid);
             });
-    // ¸üÐÂÊôÐÔÅäÖÃÐÅÏ¢
+    // å°†å±žæ€§é¢æ¿æäº¤çš„æè´¨æ•°æ®åº”ç”¨åˆ°åœºæ™¯å¼•æ“Žã€‚
     connect(ui->widget, &ParaConfigWidget::sigUpdatePropertyToEngine,
             [this](const Utils::Material &material) { manage_engine_moudle_->setPropertyData(material); });
-    // ½çÃæÖ»·¢ËÍÑ¡Ôñ£»ÒýÇæ±£´æ³¡¾°ÅäÖÃ£¬ÔÙÇëÇóÖØ»æ¡£
+    connect(ui->widget, &ParaConfigWidget::sigSelectModel, manage_engine_moudle_.get(), &ManageEngine::selectModel);
+    connect(ui->widget, &ParaConfigWidget::sigUpdateTransformToEngine, this,
+            [this](const glm::vec3& position, const glm::mat4& rotation, const glm::vec3& scale)
+            {
+                manage_engine_moudle_->updateSelectedTransform(position, rotation, scale);
+                ui->openGLWidget->update();
+            });
+    auto refreshTransform = [this]()
+    {
+        const auto data = manage_engine_moudle_->selectedTransform();
+        if (data)
+        {
+            ui->widget->setTransformData(data->position_, data->rotation_, data->scale_);
+        }
+        else
+        {
+            ui->widget->clearTransformSelection();
+        }
+        ui->openGLWidget->update();
+    };
+    connect(manage_engine_moudle_.get(), &ManageEngine::selectedTransformChanged, this, refreshTransform);
+    refreshTransform();
+    // å°†å±žæ€§é¢æ¿æäº¤çš„ç¯å…‰é…ç½®åº”ç”¨åˆ°åœºæ™¯å¼•æ“Žã€‚
     connect(ui->widget, &ParaConfigWidget::sigUpdateLightToEngine, this,
             [this](const Lighting::LightPanelData &data)
             {
@@ -58,15 +75,15 @@ void MainWindow::InitConnect()
 
 void MainWindow::initCollectionEngine()
 {
-    // ´´½¨Íø¸ñ
+    // åˆå§‹åŒ–åœºæ™¯ä¸­é»˜è®¤æ˜¾ç¤ºçš„ç½‘æ ¼ã€åæ ‡è½´å’Œç¯å…‰å¯¹è±¡ã€‚
     QString tree_item_name = manage_engine_moudle_->createModel(OperatorAction::CreatGrid);
     ui->widget->addCollectionToTreewidget(tree_item_name);
-    // ´´½¨×ø±êÖá
+    // åˆ›å»ºç½‘æ ¼å¹¶æŠŠå®ƒåŠ å…¥é›†åˆæ ‘ã€‚
     tree_item_name =manage_engine_moudle_->createModel(OperatorAction::CreatAxis);
     ui->widget->addCollectionToTreewidget(tree_item_name);
-    // ´´½¨¹âÔ´
+    // åˆ›å»ºåæ ‡è½´å¹¶æŠŠå®ƒåŠ å…¥é›†åˆæ ‘ã€‚
     tree_item_name = manage_engine_moudle_->createModel(OperatorAction::CreatLight);
-    ui->widget->addCollectionToTreewidget(tree_item_name);
+    ui->widget->addCollectionToTreewidget(tree_item_name, true);
 }
 
 MainWindow::~MainWindow()
@@ -194,7 +211,7 @@ void MainWindow::createModel(OperatorAction type)
     LogInfo("create model type:{}", static_cast<int>(type));
     if (!model_uuid.isEmpty())
     {
-        ui->widget->addCollectionToTreewidget(model_uuid);
+        ui->widget->addCollectionToTreewidget(model_uuid, type == OperatorAction::CreatLight);
     }
 }
 
@@ -203,7 +220,7 @@ void MainWindow::removeModel(OperatorAction type)
     ui->openGLWidget->makeCurrent();
     QString model_uuid = manage_engine_moudle_->removeModel(type);
     ui->openGLWidget->doneCurrent();
-    if (model_uuid.isEmpty())
+    if (!model_uuid.isEmpty())
     {
         ui->widget->removeCollectionFromTreewidget(model_uuid);
     }

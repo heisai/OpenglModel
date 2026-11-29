@@ -23,7 +23,7 @@ void AxisModel::Draw()
 		{
 
 			glBindVertexArray(mesh_data_->vao_);
-			glDrawArrays(GL_POINTS, 0, 1); // »æÖÆÒ»¸öµã×÷Îª×ø±êÖáµÄÆðµã
+			glDrawArrays(GL_POINTS, 0, 1); // ä»¥å•ä¸ªé¡¶ç‚¹ç»˜åˆ¶åæ ‡è½´æ ‡è®°ã€‚
 		}
 		glStencilMask(0xFF);
 		glStencilFunc(GL_ALWAYS, 0, 0xFF);
@@ -42,12 +42,12 @@ void AxisModel::InitBufferData()
 	{
 		default_shader_->CreatProgram();
 	}
-	// ¶¥µãÊý×é¶ÔÏó
+	// ä¸ºåæ ‡è½´é¡¶ç‚¹æ•°æ®åˆ›å»ºé¡¶ç‚¹æ•°ç»„å¯¹è±¡ã€‚
 	glGenVertexArrays(1, &mesh_data_->vao_);
-	//°ó¶¨VAO
+	// ç»‘å®šé¡¶ç‚¹æ•°ç»„å¯¹è±¡ä»¥é…ç½®é¡¶ç‚¹ç¼“å†²åŒºå’Œå±žæ€§ã€‚
 	glBindVertexArray(mesh_data_->vao_);
 
-	//°Ñ¶¥µãÊý×é¸´ÖÆµ½»º³åÖÐ¹©OpenGLÊ¹ÓÃ
+	// ä¸Šä¼ åæ ‡è½´é¡¶ç‚¹æ•°æ®ã€‚
 	glGenBuffers(1, &mesh_data_->vbo_);
 	glBindBuffer(GL_ARRAY_BUFFER, mesh_data_->vbo_);
 	glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(mesh_data_->data_.vertices.size() * sizeof(Vertex)), mesh_data_->data_.vertices.data(), GL_STATIC_DRAW);

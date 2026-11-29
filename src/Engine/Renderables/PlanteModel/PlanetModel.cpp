@@ -42,9 +42,9 @@ void PlanetModel::Draw()
     default_shader_->setMat4("view", mvp_data_->view_);
     default_shader_->setMat4("projection", mvp_data_->projection_);
     default_shader_->setMat4("model", mvp_data_->model_);
-    // ���ù�Դ����
+    // 设置相机世界坐标，供行星表面光照计算使用。
     default_shader_->setVec3("viewPos", glm::vec3(glm::inverse(mvp_data_->view_)[3]));
-    // ���ò�������
+    // 将行星材质的环境光参数传入着色器。
     default_shader_->setVec3("material.ambient", 1.2f, 1.0f, 2.0f);
     default_shader_->setVec3("material.diffuse", 0.2f, 0.2f, 0.2f);
     default_shader_->setVec3("material.specular", 0.5f, 0.5f, 0.5f);
@@ -94,12 +94,12 @@ void PlanetModel::InitBufferData()
     // glEnable(GL_MULTISAMPLE);
     // glHint(GL_LINE_SMOOTH, GL_NICEST);
 
-    // �����������
+    // 创建行星网格对应的顶点数组对象。
     glGenVertexArrays(1, &mesh_data_->vao_);
-    // ��VAO
+    // 绑定顶点数组对象以记录后续缓冲区和属性配置。
     glBindVertexArray(mesh_data_->vao_);
 
-    // �Ѷ������鸴�Ƶ������й�OpenGLʹ��
+    // 创建顶点缓冲区并上传行星网格数据。
     glGenBuffers(1, &mesh_data_->vbo_);
     glBindBuffer(GL_ARRAY_BUFFER, mesh_data_->vbo_);
     glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(mesh_data_->data_.vertices.size() * sizeof(Vertex)),

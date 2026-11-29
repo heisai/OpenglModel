@@ -11,7 +11,7 @@ class ScreenRenderModel : public GraphicsEngine
     std::tuple<bool, float> colorPick(glm::mat4 model, glm::mat4 view, glm::mat4 projection, int readX, int readY,
                                       int objetc_id);
     void drawTexture();
-    // ÉèÖÃäÖÈ¾ÀàĞÍ
+    // è®¾ç½®å±å¹•åå¤„ç†ç€è‰²å™¨ä½¿ç”¨çš„æ¸²æŸ“æ¨¡å¼ã€‚
     void setRenderType(int type);
     int getRenderType();
 

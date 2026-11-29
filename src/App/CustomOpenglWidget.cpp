@@ -56,7 +56,7 @@ void CustomOpenglWidget::resizeGL(int w, int h)
 
 void CustomOpenglWidget::paintGL()
 {
-    glClearColor(0.2f, 0.3f, 0.3f, 1.0f);
+    glClearColor(kViewportBackgroundColor.r, kViewportBackgroundColor.g, kViewportBackgroundColor.b, 1.0f);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
 
     if (manage_engine_moudle_)
@@ -98,12 +98,14 @@ void CustomOpenglWidget::mousePressEvent(QMouseEvent *e)
 void CustomOpenglWidget::mouseReleaseEvent(QMouseEvent *e)
 {
     Q_UNUSED(e);
+    drag_data_.reset();
     this->setCursor(QCursor(Qt::ArrowCursor));
 }
 
 void CustomOpenglWidget::mouseMoveEvent(QMouseEvent *e)
 {
-    if (drag_data_ && manage_engine_moudle_ && (e->buttons() & Qt::LeftButton))
+    if (drag_data_ && manage_engine_moudle_ && drag_data_ == manage_engine_moudle_->selectedTransform() &&
+        (e->buttons() & Qt::LeftButton))
     {
         const QVector2D delta = QVector2D(e->localPos()) - m_MousePressPosition;
         auto position = drag_position_;
@@ -130,8 +132,8 @@ void CustomOpenglWidget::mouseMoveEvent(QMouseEvent *e)
                                               clip.z / clip.w, 1.0f);
                 return glm::vec3(world) / world.w;
             };
+            // 在穿过物体、平行于屏幕的平面上拖动（同 Blender 的 G 键），斜视相机下鼠标与物体同步。
             position += unproject(QVector2D(e->localPos())) - unproject(m_MousePressPosition);
-            position.z = drag_position_.z;
         }
         else if (widget_->getModelState() == HoverToolWidget::RotateState)
         {
@@ -153,11 +155,12 @@ void CustomOpenglWidget::wheelEvent(QWheelEvent *event)
     {
         // 计算缩放因子
         qreal delta = event->angleDelta().y() / 120.0;
-        if (drag_data_ && manage_engine_moudle_)
+        const auto data = manage_engine_moudle_ ? manage_engine_moudle_->selectedTransform() : nullptr;
+        if (data)
         {
             const float factor = std::pow(1.1f, static_cast<float>(delta));
-            const glm::vec3 newScale = glm::max(drag_data_->scale_ * factor, glm::vec3(0.01f));
-            manage_engine_moudle_->updateSelectedTransform(drag_data_->position_, drag_data_->rotation_, newScale);
+            const glm::vec3 newScale = glm::max(data->scale_ * factor, glm::vec3(0.01f));
+            manage_engine_moudle_->updateSelectedTransform(data->position_, data->rotation_, newScale);
             update();
         }
     }

@@ -22,23 +22,23 @@ public:
 	void initCollectionEngine();
     ~MainWindow();
 private:
-    //³õÊ¼»¯²Ëµ¥À¸
+    // åˆ›å»ºå¹¶é…ç½®èœå•æ ä¸­çš„å„ä¸ªèœå•ã€‚
     void initMenuBar();
-    //Ìí¼ÓÒıÇæ²Ëµ¥
+    // æ·»åŠ å‡ ä½•æ¨¡å‹åˆ›å»ºèœå•é¡¹ã€‚
     void addEngineMenu();
-    //Ìí¼ÓäÖÈ¾²Ëµ¥
+    // æ·»åŠ å±å¹•æ•ˆæœèœå•é¡¹ã€‚
     void addRenderMenu();
-	//Ìí¼ÓÇå³ı²Ëµ¥
+	// æ·»åŠ æ¨¡å‹ã€å¤©ç©ºç›’å’Œæ¸²æŸ“æ•ˆæœçš„æ¸…ç†èœå•é¡¹ã€‚
 	void addClearMenu();
 
-    //³õÊ¼»¯ÖĞĞÄ½çÃæ
+    // å°†è§†å£å’Œå‚æ•°é¢æ¿æ”¾å…¥æ°´å¹³åˆ†å‰²å¸ƒå±€ã€‚
     void initCenterWidget();
 private slots:
-    //²Ù×÷Ä£ĞÍ£¨´´½¨¡¢É¾³ı¡¢äÖÈ¾£©
+    // æ ¹æ®è§¦å‘èœå•é¡¹åˆ†æ´¾åˆ›å»ºæˆ–æ¸…ç†æ“ä½œã€‚
     void operatorModel(bool checked);
-    //´´½¨Ä£ĞÍ
+    // åœ¨ OpenGL ä¸Šä¸‹æ–‡ä¸­åˆ›å»ºæ¨¡å‹å¹¶åŒæ­¥åˆ°é›†åˆæ ‘ã€‚
     void createModel(OperatorAction type);
-    //ÒÆ³ıÄ£ĞÍ
+    // ä»åœºæ™¯ä¸­ç§»é™¤æ¨¡å‹å¹¶åŒæ­¥æ›´æ–°é›†åˆæ ‘ã€‚
     void removeModel(OperatorAction type);
 
     void ChangeLightColorSlot(QColor color);

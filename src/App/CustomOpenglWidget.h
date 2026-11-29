@@ -77,8 +77,8 @@ class CustomOpenglWidget : public QOpenGLWidget, QOpenGLFunctions_4_5_Core
     float m_Anglex = 0.0f;
     float m_TotalAngleX = 0.0f;
     AABB cubeBoundingBox = {
-        glm::vec3(-0.5f, -0.5f, -0.5f), // ��С����
-        glm::vec3(0.5f, 0.5f, 0.5f)     // ��󶥵�
+        glm::vec3(-0.5f, -0.5f, -0.5f), // 包围盒最小角点。
+        glm::vec3(0.5f, 0.5f, 0.5f)     // 包围盒最大角点。
     };
 
     std::vector<float> m_Vertice = {-0.5f, -0.5f, -0.5f, 0.0f,  0.0f,  -1.0f, 0.5f,  -0.5f, -0.5f, 0.0f,  0.0f,  -1.0f,

@@ -1,6 +1,10 @@
 ﻿#pragma once
 #include"../Graphics.h"
 #include"../../Render/Texture2D.h"
+
+// 视口背景色（仿 Blender 中性灰）；地板远处雾化到同一颜色，使地面自然融入地平线。
+inline const glm::vec3 kViewportBackgroundColor{0.32f, 0.32f, 0.32f};
+
 class GridModel : public GraphicsEngine
 {
 public:

@@ -1,4 +1,4 @@
-#version 450 core
+    #version 450 core
 
 // ── 公共库：光照结构体 + Phong/Blinn subroutine 实现 ──────────
 #include "common/phong_subroutines.glsl"

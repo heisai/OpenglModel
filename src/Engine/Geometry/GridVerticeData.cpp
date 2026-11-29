@@ -20,12 +20,15 @@ std::vector<Vertex> GridVerticeData::GenerateGridVertices()
 		return vertex;
 	};
 
+	// 地板足够大，远端由着色器雾化到背景色，视觉上延伸到地平线；纹理密度保持每 2 个单位重复一次。
+	constexpr float half = 100.0f;
+	constexpr float repeat = half / 2.0f;
 	return {
-		makeVertex(glm::vec3(10.0f, -0.5f, 10.0f), glm::vec2(10.0f, 0.0f)),
-		makeVertex(glm::vec3(-10.0f, -0.5f, 10.0f), glm::vec2(0.0f, 0.0f)),
-		makeVertex(glm::vec3(-10.0f, -0.5f, -10.0f), glm::vec2(0.0f, 10.0f)),
-		makeVertex(glm::vec3(10.0f, -0.5f, 10.0f), glm::vec2(10.0f, 0.0f)),
-		makeVertex(glm::vec3(-10.0f, -0.5f, -10.0f), glm::vec2(0.0f, 10.0f)),
-		makeVertex(glm::vec3(10.0f, -0.5f, -10.0f), glm::vec2(10.0f, 10.0f))
+		makeVertex(glm::vec3(half, -0.5f, half), glm::vec2(repeat, -repeat)),
+		makeVertex(glm::vec3(-half, -0.5f, half), glm::vec2(-repeat, -repeat)),
+		makeVertex(glm::vec3(-half, -0.5f, -half), glm::vec2(-repeat, repeat)),
+		makeVertex(glm::vec3(half, -0.5f, half), glm::vec2(repeat, -repeat)),
+		makeVertex(glm::vec3(-half, -0.5f, -half), glm::vec2(-repeat, repeat)),
+		makeVertex(glm::vec3(half, -0.5f, -half), glm::vec2(repeat, repeat))
 	};
 }

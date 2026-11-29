@@ -37,9 +37,9 @@ void HoverToolWidget::initializeWidget()
 	setLayout(m_layout);
 	setFixedSize(QSize(70, 170));
 	move(5, 5);
-	setWindowFlags(Qt::FramelessWindowHint);  // ÎŞ±ß¿ò
-	setAttribute(Qt::WA_OpaquePaintEvent, true);  // È·±£±³¾°Í¸Ã÷
-	setAttribute(Qt::WA_TranslucentBackground);  // ÆôÓÃÍ¸Ã÷±³¾°
+	setWindowFlags(Qt::FramelessWindowHint);  // å·¥å…·æµ®çª—ä¸æ˜¾ç¤ºç³»ç»Ÿæ ‡é¢˜æ ã€‚
+	setAttribute(Qt::WA_OpaquePaintEvent, true);  // ç”±æ§ä»¶è‡ªè¡Œç»˜åˆ¶èƒŒæ™¯ï¼Œè·³è¿‡é»˜è®¤èƒŒæ™¯æ¸…é™¤ã€‚
+	setAttribute(Qt::WA_TranslucentBackground);  // å…è®¸å·¥å…·æµ®çª—èƒŒæ™¯é€æ˜ã€‚
 }
 
 HoverToolWidget::ModelState HoverToolWidget::getModelState() const
@@ -86,9 +86,9 @@ void HoverToolWidget::clieckButton(bool clieck)
 void HoverToolWidget::paintEvent(QPaintEvent* event)
 {
 	QPainter painter(this);
-	painter.setRenderHint(QPainter::Antialiasing);  // ¿ªÆô¿¹¾â³İ
-	painter.setPen(Qt::NoPen);  // ²»»æÖÆ±ß¿ò
-	painter.setBrush(QColor(169, 169, 169, 10));  // ÉèÖÃ°ëÍ¸Ã÷°×É«±³¾°
-	painter.drawRoundedRect(this->rect(), 6, 6);  // »æÖÆÔ²½Ç¾ØĞÎ±³¾°
+	painter.setRenderHint(QPainter::Antialiasing);  // å¹³æ»‘ç»˜åˆ¶åœ†è§’è¾¹ç¼˜ã€‚
+	painter.setPen(Qt::NoPen);  // èƒŒæ™¯ä¸ç»˜åˆ¶æè¾¹ã€‚
+	painter.setBrush(QColor(169, 169, 169, 10));  // ä½¿ç”¨ä½é€æ˜åº¦ç°è‰²ä½œä¸ºæµ®çª—èƒŒæ™¯ã€‚
+	painter.drawRoundedRect(this->rect(), 6, 6);  // ç»˜åˆ¶åœ†è§’å·¥å…·æ èƒŒæ™¯ã€‚
 	QWidget::paintEvent(event);
 }

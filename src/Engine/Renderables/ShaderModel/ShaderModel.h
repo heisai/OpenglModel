@@ -13,7 +13,7 @@ public:
 	void InitBufferData() override;
 private:
 	void syncTexture(Texture2D& texture, const std::optional<std::filesystem::path>& path, bool srgb);
-	//Ä£°å²âÊÔ  shader(ÓÃ»§ÎïÌåÑ¡ÖĞ)
+	// ç»˜åˆ¶é€‰ä¸­æ¨¡å‹å¤–æ‰©è½®å»“æ—¶ä½¿ç”¨çš„ç€è‰²å™¨ã€‚
 	std::unique_ptr<Shader>stencil_shader_;
 	QElapsedTimer elapsed_timer;
 	Texture2D diffuse_texture_;

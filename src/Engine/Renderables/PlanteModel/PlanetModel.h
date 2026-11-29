@@ -14,7 +14,7 @@ class PlanetModel : public GraphicsEngine
     }
 
   private:
-    // Ä£°å²âÊÔ  shader(ÓÃ»§ÎïÌåÑ¡ÖĞ)
+    // ç»˜åˆ¶é€‰ä¸­è¡Œæ˜Ÿè½®å»“æ—¶ä½¿ç”¨çš„ç€è‰²å™¨ã€‚
     std::unique_ptr<Shader> stencil_shader_;
     QElapsedTimer elapsed_timer;
 

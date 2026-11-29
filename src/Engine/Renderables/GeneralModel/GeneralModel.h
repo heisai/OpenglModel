@@ -9,7 +9,7 @@ public:
 	void Draw() override;
 	void InitBufferData() override;
 private:
-	//Ä£°å²âÊÔ  shader(ÓÃ»§ÎïÌåÑ¡ÖĞ)
+	// ç»˜åˆ¶é€‰ä¸­æ¨¡å‹å¤–æ‰©è½®å»“æ—¶ä½¿ç”¨çš„ç€è‰²å™¨ã€‚
 	std::unique_ptr<Shader>stencil_shader_;
 	QElapsedTimer elapsed_timer;
 

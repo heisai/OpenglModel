@@ -9,9 +9,9 @@ ScreenRenderModel::ScreenRenderModel(OperatorAction type, std::shared_ptr<Shader
 void ScreenRenderModel::Draw()
 {
 #if 0
-	// ½«ÀëÆÁÖ¡»º³åÌí¼Óµ½ÎÆÀíÖĞ
+	// ä¿ç•™çš„æ—§ç‰ˆè°ƒè¯•æ¸²æŸ“æµç¨‹ï¼Œå½“å‰ç”±å¸¸è§„æ¨¡å‹ç»˜åˆ¶è·¯å¾„æ›¿ä»£ã€‚
 	glDisable(GL_DEPTH_TEST);
-	glViewport(0, 0, 200, 200); // ÉèÖÃÊÓ¿Ú´óĞ¡Îª 200x200
+	glViewport(0, 0, 200, 200); // å°†è°ƒè¯•ç”»é¢é™åˆ¶åœ¨ 200x200 çš„è§†å£å†…ã€‚
 	//glClearColor(1.0f, 1.0f, 1.0f, 1.0f);
 
 	//glClear(GL_COLOR_BUFFER_BIT);
@@ -20,11 +20,11 @@ void ScreenRenderModel::Draw()
 	glBindTexture(GL_TEXTURE_2D, m_PickTexture);	// use the color attachment texture as the texture of the quad plane
 	glDrawArrays(GL_TRIANGLES, 0, 6);
 
-	// ²½Öè¶ş£º´´½¨Ê°È¡ÎÆÀí
-		//// Çå³ı»º³å
+	// åˆ‡æ¢åˆ°ç¦»å±æ‹¾å–å¸§ç¼“å†²åŒºã€‚
+	// è®¾ç½®æ‹¾å–å¸§ç¼“å†²åŒºå¯¹åº”çš„è§†å£å°ºå¯¸ã€‚
 	glBindFramebuffer(GL_FRAMEBUFFER, m_PickFBO);
 	glViewport(0, 0, m_Width, m_Height);
-	// Çå³ı»º³å
+	// æ¸…é™¤ç¦»å±ç¼“å†²åŒºå‰è®¾ç½®è°ƒè¯•ç”¨æ¸…å±é¢œè‰²ã€‚
 	glClearColor(0.5f, 0.3f, 0.7f, 1.0f);
 	glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 	glEnable(GL_DEPTH_TEST);
@@ -32,7 +32,7 @@ void ScreenRenderModel::Draw()
 #endif
 
     default_shader_->bind();
-    // ÉèÖÃ¶¥µãÊôĞÔÖ¸Õë
+    // ç»‘å®šç”¨äºå¸¸è§„ç»˜åˆ¶çš„é¡¶ç‚¹æ•°ç»„å¯¹è±¡ã€‚
     glBindVertexArray(default_render_vao_);
     if (instance_count_ > 0)
     {
@@ -102,11 +102,11 @@ void ScreenRenderModel::InitBufferData()
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
 
     // glBindVertexArray(0);
-    // ²½Öè1£º´´½¨»º³å¶ÔÏó
+    // åˆ›å»ºç¦»å±å¸§ç¼“å†²åŒºï¼Œç”¨äºä¿å­˜å¯¹è±¡æ‹¾å–ç»“æœã€‚
     glGenFramebuffers(1, &m_PickFBO);
     glBindFramebuffer(GL_FRAMEBUFFER, m_PickFBO);
 
-    // ²½Öè¶ş£º´´½¨Ê°È¡ÎÆÀí
+    // åˆ›å»ºæ‹¾å–é¢œè‰²çº¹ç†å¹¶åˆ†é…å±å¹•å°ºå¯¸çš„ RGB å­˜å‚¨ç©ºé—´ã€‚
     glGenTextures(1, &m_PickTexture);
     glBindTexture(GL_TEXTURE_2D, m_PickTexture);
     glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, m_Width, m_Height, 0, GL_RGB, GL_UNSIGNED_BYTE, NULL);
@@ -116,22 +116,22 @@ void ScreenRenderModel::InitBufferData()
     // glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
     // glBindTexture(GL_TEXTURE_2D, 0);
 
-    // ¸½¼ÓÑÕÉ«ÎÆÀíµ½FBO£¨»¹¿ÉÒÔÊÇÉî¶È¡¢Ä£°åÎÆÀí¸½¼ş£©
+    // å°†æ‹¾å–é¢œè‰²çº¹ç†ç»‘å®šä¸ºå¸§ç¼“å†²åŒºçš„é¢œè‰²é™„ä»¶ã€‚
     glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, m_PickTexture, 0);
 
-    // ´´½¨äÖÈ¾»º³å¶ÔÏó£¨Éî¶ÈºÍÄ£°å£©
+    // åˆ›å»ºæ·±åº¦ä¸æ¨¡æ¿æ¸²æŸ“ç¼“å†²åŒºï¼Œæ”¯æŒé®æŒ¡åˆ¤æ–­å’Œæ¨¡æ¿æµ‹è¯•ã€‚
     glGenRenderbuffers(1, &m_PickRBO);
     glBindRenderbuffer(GL_RENDERBUFFER, m_PickRBO);
     glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH24_STENCIL8, m_Width, m_Height);
     // glBindRenderbuffer(GL_RENDERBUFFER, 0);
-    // ¸½¼ÓäÖÈ¾»º³å¶ÔÏóµ½FBO
+    // å°†æ·±åº¦ä¸æ¨¡æ¿ç¼“å†²åŒºé™„åŠ åˆ°æ‹¾å–å¸§ç¼“å†²åŒºã€‚
     glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT, GL_RENDERBUFFER, m_PickRBO);
 
     if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE)
     {
         LogInfo("ERROR::FRAMEBUFFER:: Framebuffer is not complete!");
     }
-    //// ½â°óFBO
+    // åˆå§‹åŒ–ç»“æŸåæ¢å¤é»˜è®¤å¸§ç¼“å†²åŒºç»‘å®šã€‚
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
     // glBindTexture(GL_TEXTURE_2D, 0);
     // glBindRenderbuffer(GL_RENDERBUFFER, 0);
@@ -154,7 +154,7 @@ std::tuple<bool, float> ScreenRenderModel::colorPick(glm::mat4 model, glm::mat4 
 {
     LogInfo("========================== START PICKING =======================");
 #if 1
-    // ±£´æµ±Ç°×´Ì¬
+    // æš‚å­˜å½“å‰ OpenGL çŠ¶æ€ï¼Œæ‹¾å–å®Œæˆåæ¢å¤è°ƒç”¨æ–¹çš„æ¸²æŸ“ç¯å¢ƒã€‚
     GLint currentFBO;
     glGetIntegerv(GL_FRAMEBUFFER_BINDING, &currentFBO);
     GLint currentReadBuffer;
@@ -170,21 +170,20 @@ std::tuple<bool, float> ScreenRenderModel::colorPick(glm::mat4 model, glm::mat4 
 
     LogInfo("PickModel: width: {} height: {}", m_Width, m_Height);
 
-    // Çå³ı»º³å
+    // æ¸…é™¤æ‹¾å–ç¼“å†²åŒºï¼Œä¸ºæœ¬æ¬¡ç¦»å±ç»˜åˆ¶å‡†å¤‡å¹²å‡€çš„é¢œè‰²å’Œæ·±åº¦æ•°æ®ã€‚
     // glClearColor(0.5f, 0.3f, 0.7f, 1.0f);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
     glEnable(GL_DEPTH_TEST);
     glDepthFunc(GL_LESS);
 
-    // Ê¹ÓÃÊ°È¡×ÅÉ«Æ÷
-
+    // å°†å½“å‰æ¨¡å‹çš„å˜æ¢å’Œå®ä¾‹åŒ–çŠ¶æ€ä¼ å…¥é¢œè‰²æ‹¾å–ç€è‰²å™¨ã€‚
     color_pick_shader_->bind();
     color_pick_shader_->setMat4("projection", projection);
     color_pick_shader_->setMat4("view", view);
     color_pick_shader_->setMat4("model", model);
     color_pick_shader_->setBool("instanced", instance_count_ > 0);
 
-    // ÉèÖÃÊ°È¡ÑÕÉ«
+    // å°†å¯¹è±¡ç¼–å·ç¼–ç æˆé¢œè‰²å†™å…¥æ‹¾å–ç€è‰²å™¨ã€‚
     glm::vec3 pickColor = idToColor(objetc_id);
     LogInfo("Object ID {} \t Pick RGB:{},{},{}", objetc_id, (float)pickColor.r, (float)pickColor.g, (float)pickColor.b);
     color_pick_shader_->setVec3("pickColor", pickColor);
@@ -209,10 +208,10 @@ std::tuple<bool, float> ScreenRenderModel::colorPick(glm::mat4 model, glm::mat4 
 
     glBindFramebuffer(GL_READ_FRAMEBUFFER, m_PickFBO);
     // glReadBuffer(GL_COLOR_ATTACHMENT0);
-    //  ¶ÁÈ¡ÏñËØ
+    // è¯»å–é¼ æ ‡ä½ç½®å¯¹åº”çš„æ‹¾å–é¢œè‰²åƒç´ ã€‚
     unsigned char pixel[4] = {0, 0, 0, 0};
     glReadPixels(readX, readY, 1, 1, GL_RGB, GL_UNSIGNED_BYTE, pixel);
-    // ×ª»»»ØID
+    // å°†é¢œè‰²åƒç´ è§£ç ä¸ºå¯¹è±¡ç¼–å·ã€‚
     int pickedID = colorToId(glm::vec3(pixel[0], pixel[1], pixel[2]));
 
     // glReadBuffer(GL_COLOR_ATTACHMENT1);
@@ -222,7 +221,7 @@ std::tuple<bool, float> ScreenRenderModel::colorPick(glm::mat4 model, glm::mat4 
     glGetIntegerv(GL_FRAMEBUFFER_SRGB, &srgb);*/
     LogInfo("Picked ID {} \t Pixel RGB:{},{},{}  Depth:{}", pickedID, (int)pixel[0], (int)pixel[1], (int)pixel[2],
             depth);
-    // === ¹Ø¼üĞŞÕı7£ºÕıÈ·»Ö¸´×´Ì¬ ===
+    // æ¢å¤æ‹¾å–å‰çš„å¸§ç¼“å†²åŒºã€è¯»ç¼“å†²åŒºã€æ¸…å±é¢œè‰²å’Œæ¨¡æ¿æµ‹è¯•çŠ¶æ€ã€‚
     glBindFramebuffer(GL_FRAMEBUFFER, currentFBO);
     glReadBuffer(currentReadBuffer);
     glClearColor(clearColor[0], clearColor[1], clearColor[2], clearColor[3]);
@@ -237,7 +236,7 @@ std::tuple<bool, float> ScreenRenderModel::colorPick(glm::mat4 model, glm::mat4 
 
 void ScreenRenderModel::drawTexture()
 {
-    // ½«ÀëÆÁÖ¡»º³åÌí¼Óµ½ÎÆÀíÖĞ
+    // ç»˜åˆ¶å±å¹•å››è¾¹å½¢å‰å…³é—­æ·±åº¦æµ‹è¯•ï¼Œé¿å…è¦†ç›–å…³ç³»å½±å“åå¤„ç†æ˜¾ç¤ºã€‚
     glDisable(GL_DEPTH_TEST);
     glViewport(0, 0, m_Width, m_Height);
     // glClearColor(1.0f, 1.0f, 1.0f, 1.0f);
@@ -256,7 +255,7 @@ void ScreenRenderModel::drawTexture()
     glBlitFramebuffer(0, 0, m_Width, m_Height, 0, 0, m_Width, m_Height, GL_COLOR_BUFFER_BIT, GL_NEAREST);
 
     glViewport(0, 0, m_Width, m_Height);
-    // Çå³ı»º³å
+    // å±å¹•çº¹ç†åˆæˆåæ¸…ç†é¢œè‰²å’Œæ·±åº¦ç¼“å†²åŒºã€‚
     glClearColor(0.5f, 0.3f, 0.7f, 1.0f);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
     glEnable(GL_DEPTH_TEST);

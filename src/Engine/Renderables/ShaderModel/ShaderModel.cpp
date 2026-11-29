@@ -50,7 +50,7 @@ void ShaderModel::Draw()
 	default_shader_->setMat4("ProjectionMatrix", mvp_data_->projection_);
 	default_shader_->setMat4("ModelMatrix", mvp_data_->model_);
 
-	// viewPos ±ØÐëÊÇÏà»úÊÀ½ç×ø±ê£¨´Ó view ¾ØÕóÇóÄæµÃµ½£©
+	// ä»Žè§†å›¾çŸ©é˜µçš„é€†çŸ©é˜µæå–ç›¸æœºåœ¨ä¸–ç•Œç©ºé—´ä¸­çš„ä½ç½®ã€‚
 	glm::mat4 invView = glm::inverse(mvp_data_->view_);
 	glm::vec3 camPosWorld = glm::vec3(invView[3]);
 	default_shader_->setVec3("viewPos", camPosWorld);
@@ -67,7 +67,7 @@ void ShaderModel::Draw()
 	if (!specular_texture_.bind(GL_TEXTURE1))
 	{
 		glActiveTexture(GL_TEXTURE1);
-		glBindTexture(GL_TEXTURE_2D, 0);
+		glBindTexture(GL_TEXTURE_2D, 1);
 	}
 	glActiveTexture(GL_TEXTURE0);
 
@@ -76,7 +76,7 @@ void ShaderModel::Draw()
 	////default_shader_->setBool("geom_flag", true);
 	//default_shader_->setFloat("time", static_cast<float>(elapsed_timer.elapsed()/500));
 	//default_shader_->setBool("geom_flag", mvp_data_->blasting_flag_);
-	
+
 	glBindVertexArray(mesh_data_->vao_);
 	glDrawElements(GL_TRIANGLES, mesh_data_->data_.indices.size(), GL_UNSIGNED_INT, 0);
 	glActiveTexture(GL_TEXTURE0);
@@ -129,12 +129,12 @@ void ShaderModel::InitBufferData()
 	//glHint(GL_LINE_SMOOTH, GL_NICEST);
 	//glEnable(GL_CULL_FACE);
 	//glCullFace(GL_BACK);
-	// ¶¥µãÊý×é¶ÔÏó
+	// åˆ›å»ºå¹¶ç»‘å®šæ¨¡åž‹é¡¶ç‚¹æ•°ç»„å¯¹è±¡ã€‚
 	glGenVertexArrays(1, &mesh_data_->vao_);
-	//°ó¶¨VAO
+	// åŽç»­é¡¶ç‚¹å±žæ€§é…ç½®å°†è®°å½•åœ¨è¯¥é¡¶ç‚¹æ•°ç»„å¯¹è±¡ä¸­ã€‚
 	glBindVertexArray(mesh_data_->vao_);
 
-	//°Ñ¶¥µãÊý×é¸´ÖÆµ½»º³åÖÐ¹©OpenGLÊ¹ÓÃ
+	// åˆ›å»ºé¡¶ç‚¹ç¼“å†²åŒºå¹¶ä¸Šä¼ æ¨¡åž‹é¡¶ç‚¹æ•°æ®ã€‚
 	glGenBuffers(1, &mesh_data_->vbo_);
 	glBindBuffer(GL_ARRAY_BUFFER, mesh_data_->vbo_);
 	glBufferData(GL_ARRAY_BUFFER, mesh_data_->data_.vertices.size() * sizeof(Vertex), mesh_data_->data_.vertices.data(), GL_STATIC_DRAW);
@@ -151,7 +151,7 @@ void ShaderModel::InitBufferData()
 	glEnableVertexAttribArray(1);
 	glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, static_cast<GLsizei>(sizeof(Vertex)), reinterpret_cast<const void*>(offsetof(Vertex, texCoord)));
 	glEnableVertexAttribArray(2);
-	//ÉèÖÃµ¥Ãæ×ÅÉ«
+	// ä¿ç•™é¦–é¡¶ç‚¹çº¦å®šé…ç½®å…¥å£ï¼Œå½“å‰ä½¿ç”¨ OpenGL é»˜è®¤è®¾ç½®ã€‚
 	//glProvokingVertex(GL_FIRST_VERTEX_CONVENTION);
 	//stencil_shader_->CreatProgram();	
 }

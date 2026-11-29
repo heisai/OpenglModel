@@ -12,13 +12,13 @@ enum class LightMode { Single, Multiple };
 
 namespace Defaults
 {
-inline const glm::vec3 kPrimaryPosition{1.2f, 1.0f, 2.0f};
-inline const glm::vec3 kPrimaryDirection{-1.2f, -1.0f, -2.0f};
-// 多灯模式的聚光预设保持原有构图，不等同于第一盏灯的编辑默认值。
-inline const glm::vec3 kSpotPosition{1.2f, 2.0f, 2.0f};
-inline const glm::vec3 kSpotDirection{-1.2f, -2.0f, -2.0f};
-inline constexpr float kInnerAngleDegrees = 20.0f;
-inline constexpr float kOuterAngleDegrees = 30.0f;
+	inline const glm::vec3 kPrimaryPosition{1.2f, 1.0f, 2.0f};
+	inline const glm::vec3 kPrimaryDirection{-1.2f, -1.0f, -2.0f};
+	// 多灯模式的聚光预设保持原有构图，不等同于第一盏灯的编辑默认值。
+	inline const glm::vec3 kSpotPosition{1.2f, 2.0f, 2.0f};
+	inline const glm::vec3 kSpotDirection{-1.2f, -2.0f, -2.0f};
+	inline constexpr float kInnerAngleDegrees = 20.0f;
+	inline constexpr float kOuterAngleDegrees = 30.0f;
 }
 
 // 点光和聚光的距离衰减分母：constant + linear*d + quadratic*d²。

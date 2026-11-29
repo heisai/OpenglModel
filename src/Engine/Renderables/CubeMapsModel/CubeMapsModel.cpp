@@ -4,7 +4,7 @@
 CubeMapsModel::CubeMapsModel(OperatorAction type, std::shared_ptr<Shader> shader /*= nullptr*/)
     : GraphicsEngine(type, shader)
 {
-    // ʹ��ʰȡ��ɫ��
+    // 天空盒的 OpenGL 缓冲区在上下文就绪后由 InitBufferData 创建。
 }
 
 void CubeMapsModel::Draw()
@@ -32,12 +32,12 @@ void CubeMapsModel::InitBufferData()
 
     // glEnable(GL_DEPTH_TEST);
     // glDepthFunc(GL_LESS);
-    //  �����������
+    // 创建天空盒顶点数组对象。
     glGenVertexArrays(1, &m_VAO);
-    // ��VAO
+    // 将后续顶点缓冲区配置记录到该顶点数组对象。
     glBindVertexArray(m_VAO);
 
-    // �Ѷ������鸴�Ƶ������й�OpenGLʹ��
+    // 上传立方体位置数据，供天空盒绘制使用。
     glGenBuffers(1, &m_VBO);
     glBindBuffer(GL_ARRAY_BUFFER, m_VBO);
     glBufferData(GL_ARRAY_BUFFER, cubeVertices.size() * sizeof(float), cubeVertices.data(), GL_STATIC_DRAW);

@@ -14,89 +14,94 @@ inline void InitLogging()
 {
 	try {
 		auto logger = spdlog::stdout_color_mt("OpenGlEngine");
-		//logger->set_pattern("[%Y-%m-%d %H:%M:%S.%e] [%n] [%^%l%$] [%s:%# %!] %v");
+		// åˆå§‹åŒ–æ§åˆ¶å°æ—¥å¿—å™¨ï¼Œå¹¶è®¾ç½®é»˜è®¤æ ¼å¼ã€çº§åˆ«å’Œåˆ·æ–°ç­–ç•¥ã€‚
 		logger->set_pattern("[%^%l%$] [%s:%# %!] %v");
 		spdlog::set_default_logger(logger);
 		spdlog::set_level(spdlog::level::info);
 		spdlog::flush_on(spdlog::level::info);
-		//// ÉèÖÃ¿ØÖÆÌ¨Êä³ö±àÂëÎª UTF-8
+		// å¯é€‰çš„è¯¦ç»†æ—¥å¿—æ ¼å¼ï¼ŒåŒ…å«æ—¶é—´å’Œæºç ä½ç½®ç­‰ä¿¡æ¯ã€‚
+		//logger->set_pattern("[%Y-%m-%d %H:%M:%S.%e] [%n] [%^%l%$] [%s:%# %!] %v");
+		// å¦‚éœ€åœ¨ Windows æ§åˆ¶å°ä¸­å¯ç”¨ UTF-8ï¼Œå¯å–æ¶ˆæ³¨é‡Šä»¥ä¸‹è®¾ç½®ã€‚
 		//SetConsoleOutputCP(CP_UTF8);
-		//// ¿ÉÑ¡£ºÍ¬Ê±ÉèÖÃÊäÈë±àÂë£¬±£Ö¤Ò»ÖÂĞÔ
 		//SetConsoleCP(CP_UTF8);
 	}
 	catch (...) {
-		// Èç¹û¶à´Î³õÊ¼»¯µ¼ÖÂÒì³££¬ÕâÀï²¶»ñÒÔ·À³ÌĞò±ÀÀ£
+		// æ—¥å¿—åˆå§‹åŒ–å¤±è´¥æ—¶ä¸é˜»æ–­ç¨‹åºå¯åŠ¨ã€‚
 	}
 }
+// ä¸º fmt/spdlog æä¾› glm::vec3 çš„æ ¼å¼åŒ–æ”¯æŒã€‚
 template <>
 struct fmt::formatter<glm::vec3> {
 	constexpr auto parse(format_parse_context& ctx) { return ctx.begin(); }
 
 	template <typename FormatContext>
 	auto format(const glm::vec3& v, FormatContext& ctx) {
-		// Êä³ö¸ñÊ½Îª (x, y, z)
+		// æŒ‰ (x, y, z) è¾“å‡ºï¼Œåˆ†é‡ä¿ç•™ä¸‰ä½å°æ•°ã€‚
 		return fmt::format_to(ctx.out(), "({:.3f}, {:.3f}, {:.3f})", v.x, v.y, v.z);
 	}
 };
-// ºê·â×°£¨Ìæ´ú SPDLOG_INFO / SPDLOG_WARN / SPDLOG_ERROR£©
+// ç»Ÿä¸€å°è£… spdlog çš„ä¿¡æ¯ã€è­¦å‘Šå’Œé”™è¯¯çº§åˆ«æ—¥å¿—å®ã€‚
 #define LogInfo(...)  SPDLOG_INFO(__VA_ARGS__)
 #define LogWarn(...)  SPDLOG_WARN(__VA_ARGS__)
 #define LogError(...) SPDLOG_ERROR(__VA_ARGS__)
-// Ä£ĞÍ²Ù×÷ÀàĞÍ£¨´´½¨¡¢äÖÈ¾¡¢ÇåÀí£©
+// æ¨¡å‹åˆ›å»ºã€æ¸²æŸ“æ•ˆæœåŠæ¸…ç†æ“ä½œçš„æ ‡è¯†ã€‚
 enum class OperatorAction
 {
-	// ÀëÆÁäÖÈ¾
+	// å±å¹•æ¸²æŸ“å¯¹è±¡ã€‚
 	ScreenRender = 0,
-	// Ä£ĞÍ´´½¨¶¯×÷
-	CreatCyliner ,// ´´½¨Ô²ÖùÌå
-	CreatCube,// ´´½¨Á¢·½Ìå
-	CreatTourse,// ´´½¨Ô²»·Ìå
-	CreatGrid,	//Íø¸ñ
-	CreatAxis,//	×ø±ê
-	CreatPlanet,//	ĞĞĞÇ
-	CreatLight,//µÆ¹â
-	// äÖÈ¾¶¯×÷
-	RenderInversion,   // ÑÕÉ«·´Ïà
-	RenderGrayscale,   // »Ò¶È
-	RenderSharpen,   // Èñ»¯
-	RenderBlur,   // Ä£ºı
-	RenderDetection,   // ±ßÔµ¼ì²â
-	RenderSky,	//Ìì¿ÕºĞ
-	RenderBlasting,	//±¬ÆÆ
-	RenderShadow, // ÒõÓ°
-	// Çå³ı¶¯×÷
-	ClearSkyBox,//Çå³ıÌì¿ÕºĞ
-	ClearCreatModel,//Çå³ıÄ£ĞÍ
-	ClearBlasting,	//Çå³ı±¬ÆÆ
-	ClearRender	//Çå³ıäÖÈ¾
+	// æ¨¡å‹ç±»å‹æ ‡è¯†ã€‚
+	CreatCyliner ,// åœ†æŸ±
+	CreatCube,// ç«‹æ–¹ä½“
+	CreatTourse,// åœ†ç¯
+	CreatGrid,	// ç½‘æ ¼åœ°é¢
+	CreatAxis,// åæ ‡è½´
+	CreatPlanet,// è¡Œæ˜Ÿ
+	CreatLight,// å…‰æº
+	// æ¸²æŸ“æ•ˆæœæ ‡è¯†ã€‚
+	RenderInversion,   // åè‰²
+	RenderGrayscale,   // ç°åº¦
+	RenderSharpen,   // é”åŒ–
+	RenderBlur,   // æ¨¡ç³Š
+	RenderDetection,   // è¾¹ç¼˜æ£€æµ‹
+	RenderSky,	// å¤©ç©ºæ¸²æŸ“
+	RenderBlasting,	// çˆ†ç‚¸æ•ˆæœ
+	RenderShadow, // é˜´å½±
+	// æ¸…ç†æˆ–å…³é—­æ•ˆæœçš„æ“ä½œæ ‡è¯†ã€‚
+	ClearSkyBox,// æ¸…é™¤å¤©ç©ºç›’
+	ClearCreatModel,// æ¸…é™¤åˆ›å»ºçš„æ¨¡å‹
+	ClearBlasting,	// æ¸…é™¤çˆ†ç‚¸æ•ˆæœ
+	ClearRender	// å…³é—­åå¤„ç†
 };
+// GPU ç»˜åˆ¶æ—¶ä½¿ç”¨çš„åŸºæœ¬å›¾å…ƒç±»å‹ã€‚
 enum class PrimitiveTopology {
-	Triangles, // Èı½ÇĞÎÍ¼Ôª
-	Lines, // Ïß¶ÎÍ¼Ôª
-	Points // µãÍ¼Ôª
+	Triangles, // ä¸‰è§’å½¢
+	Lines, // çº¿æ®µ
+	Points // ç‚¹
 };
+// å•ä¸ªé¡¶ç‚¹çš„ä½ç½®ã€æ³•çº¿ã€çº¹ç†åæ ‡å’Œé¢œè‰²ã€‚
 struct Vertex
 {
-	glm::vec3 position{};	//Î»ÖÃ
-	glm::vec3 normal{};		//·¨ÏòÁ¿
-	glm::vec2 texCoord{};	//ÎÆÀí
-	glm::vec4 color{ 1.0f, 1.0f, 1.0f, 1.0f };	//ÑÕÉ«
+	glm::vec3 position{};	// é¡¶ç‚¹ä½ç½®
+	glm::vec3 normal{};		// æ³•çº¿æ–¹å‘
+	glm::vec2 texCoord{};	// çº¹ç†åæ ‡
+	glm::vec4 color{ 1.0f, 1.0f, 1.0f, 1.0f };	// é¡¶ç‚¹é¢œè‰²ï¼Œé»˜è®¤ç™½è‰²
 };
 
+// ä¸€ä¸ªæ¨¡å‹çš„é¡¶ç‚¹æ•°æ®ã€ç´¢å¼•æ•°æ®åŠç»˜åˆ¶æ–¹å¼ã€‚
 struct MeshData
 {
-	PrimitiveTopology topology = PrimitiveTopology::Triangles;//Í¼ÔªÀàĞÍ
-	std::vector<Vertex> vertices;	//¶¥µã×ø±ê
-	std::vector<uint32_t> indices;	//Ë÷Òı
-	std::string model_name_; //Ä£ĞÍÃû³Æ
+	PrimitiveTopology topology = PrimitiveTopology::Triangles;// å›¾å…ƒç±»å‹ï¼Œé»˜è®¤æŒ‰ä¸‰è§’å½¢ç»˜åˆ¶
+	std::vector<Vertex> vertices;	// é¡¶ç‚¹æ•°ç»„
+	std::vector<uint32_t> indices;	// é¡¶ç‚¹ç´¢å¼•ï¼›ä¸ºç©ºæ—¶å¯ä½¿ç”¨éç´¢å¼•ç»˜åˆ¶
+	std::string model_name_; // æ¨¡å‹æ˜¾ç¤ºåç§°
 };
 
 
-// Ä£ĞÍÊı¾İ½Ó¿Ú£ºÍ³Ò»»ñÈ¡Íø¸ñÊı¾İ
+// ä¸ºä¸åŒæ¨¡å‹æ•°æ®ç”Ÿæˆå™¨æä¾›ç»Ÿä¸€çš„è·å–æ¥å£ã€‚
 class ModelDataInterFace{
 public:
     virtual ~ModelDataInterFace() = default;
-	// »ñÈ¡Ä£ĞÍµÄÍø¸ñÊı¾İ
+	// ç”Ÿæˆå¹¶è¿”å›è¯¥æ¨¡å‹çš„ç½‘æ ¼æ•°æ®ã€‚
     virtual MeshData GetModelDatas() = 0;
 };
 

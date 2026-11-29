@@ -1,13 +1,31 @@
-#include "ManageEngine.h"
+ï»¿#include "ManageEngine.h"
 #include "../../Common/Translator.h"
 #include <cmath>
 
 namespace
 {
-// ¼ì²éÏòÁ¿¸÷·ÖÁ¿ÊÇ·ñÓĞÏŞ£¬¾Ü¾ø NaN ºÍÎŞÇîÖµ½øÈë³¡¾°×´Ì¬¡£
+// æ ¡éªŒä¸‰ç»´å‘é‡æ˜¯å¦æœ‰é™ï¼Œé˜²æ­¢ NaN/Inf è¿›å…¥åœºæ™¯çŠ¶æ€ã€‚
 bool finiteVector(const glm::vec3 &value)
 {
     return std::isfinite(value.x) && std::isfinite(value.y) && std::isfinite(value.z);
+}
+
+// ä»¿ Blender é»˜è®¤â€œç”¨æˆ·é€è§†â€ï¼šç›¸æœºä½äºåœºæ™¯å³å‰ä¸Šæ–¹ï¼Œæ–œå‘ä¿¯è§†åŸç‚¹ï¼Œåœ°å¹³çº¿è½åœ¨ç”»é¢ä¸Šéƒ¨ã€‚
+glm::mat4 defaultViewMatrix()
+{
+    constexpr float distance = 10.0f;
+    const float yaw = glm::radians(40.0f);
+    const float pitch = glm::radians(18.0f);
+    const glm::vec3 target(0.0f);
+    const glm::vec3 eye = target + distance * glm::vec3(std::cos(pitch) * std::sin(yaw), std::sin(pitch),
+                                                        std::cos(pitch) * std::cos(yaw));
+    return glm::lookAt(eye, target, glm::vec3(0.0f, 1.0f, 0.0f));
+}
+
+glm::mat4 defaultProjectionMatrix(int width, int height)
+{
+    const float aspect = width > 0 && height > 0 ? float(width) / float(height) : 4.0f / 3.0f;
+    return glm::perspective(glm::radians(45.0f), aspect, 0.1f, 100.0f);
 }
 
 // Validate the full draft before committing any field; UI and gizmo edits share these rules.
@@ -33,6 +51,70 @@ QString validateLightPanelData(const Lighting::LightPanelData &data)
     }
     return {};
 }
+
+bool buildPrimaryLightSpaceMatrix(const Lighting::LightConfig &config, glm::mat4 &matrix)
+{
+    if (config.lights.empty() || !config.lights.front().enabled)
+    {
+        return false;
+    }
+
+    const auto &parameters = config.lights.front().parameters;
+    glm::vec3 direction(0.0f);
+    glm::vec3 eye(0.0f);
+    glm::mat4 projection(1.0f);
+    constexpr float extent = 10.0f;
+    constexpr float nearPlane = 0.1f;
+    constexpr float farPlane = 40.0f;
+
+    if (const auto *directional = std::get_if<Lighting::DirectionalLight>(&parameters))
+    {
+        direction = directional->direction;
+        projection = glm::ortho(-extent, extent, -extent, extent, nearPlane, farPlane);
+    }
+    else if (const auto *spot = std::get_if<Lighting::SpotLight>(&parameters))
+    {
+        direction = spot->direction;
+        eye = spot->position;
+        if (!finiteVector(eye) || !std::isfinite(spot->outerAngleDegrees) ||
+            spot->outerAngleDegrees <= 0.0f || spot->outerAngleDegrees >= 90.0f)
+        {
+            qWarning() << "Invalid spot light shadow parameters";
+            return false;
+        }
+        projection = glm::perspective(glm::radians(2.0f * spot->outerAngleDegrees), 1.0f,
+                                      nearPlane, farPlane);
+    }
+    else
+    {
+        static bool warnedPointLight = false;
+        if (!warnedPointLight)
+        {
+            qWarning() << "Point-light shadows require a depth cubemap and are not supported";
+            warnedPointLight = true;
+        }
+        return false;
+    }
+
+    const float directionLengthSquared = glm::dot(direction, direction);
+    if (!finiteVector(direction) || !std::isfinite(directionLengthSquared) || directionLengthSquared < 1e-8f)
+    {
+        qWarning() << "Invalid shadow light direction";
+        return false;
+    }
+
+    direction = glm::normalize(direction);
+    if (std::holds_alternative<Lighting::DirectionalLight>(parameters))
+    {
+        eye = -direction * 20.0f;
+    }
+
+    const glm::vec3 up = std::abs(direction.y) > 0.99f
+        ? glm::vec3(0.0f, 0.0f, 1.0f)
+        : glm::vec3(0.0f, 1.0f, 0.0f);
+    matrix = projection * glm::lookAt(eye, eye + direction, up);
+    return true;
+}
 } // namespace
 
 ManageEngine::ManageEngine() : screen_render_model_(nullptr)
@@ -47,7 +129,7 @@ void ManageEngine::setViewSize(int width, int height)
     height_ = height;
     if (width > 0 && height > 0)
     {
-        const auto projection = glm::perspective(glm::radians(45.0f), float(width) / float(height), 0.1f, 100.0f);
+        const auto projection = defaultProjectionMatrix(width, height);
         for (const auto &graphic : list_graphic_)
         {
             graphic->SetViewSize(width, height);
@@ -64,14 +146,14 @@ void ManageEngine::setViewSize(int width, int height)
 QString ManageEngine::createModel(OperatorAction type)
 {
     QString model_uuid = "";
-    // ÅĞ¶Ï°ü×°Æ÷ÖĞÊÇ·ñ°üº¬¸Ãº¯Êı
+    // æ ¹æ®æ“ä½œç±»å‹æŸ¥æ‰¾å¹¶åˆ›å»ºå¯¹åº”å¼•æ“å®ä¾‹ã€‚
     auto iter = map_graphicengine_createfunc_.find(type);
     if (iter != map_graphicengine_createfunc_.end())
     {
         GraphicsEnginePtr ptr = iter->second();
         if (!ptr)
         {
-            return model_uuid; // äÖÈ¾ÀàĞÍ²»´´½¨Ä£ĞÍ
+            return model_uuid; // æ¸²æŸ“å¼€å…³ç±»æ“ä½œå¯èƒ½ä¸è¿”å›å…·ä½“æ¨¡å‹ã€‚
         }
         addEngine(ptr);
         model_uuid = ptr->getModelName();
@@ -81,11 +163,11 @@ QString ManageEngine::createModel(OperatorAction type)
         screen_render_model_ = std::make_unique<ScreenRenderModel>(OperatorAction::CreatTourse);
         screen_render_model_->SetViewSize(width_, height_);
     }
-    if (shadow_map_pass_ == nullptr)
-    {
+	if (shadow_map_pass_ == nullptr)
+	{
 		shadow_map_pass_ = std::make_unique<ShadowMapPass>(OperatorAction::RenderShadow);
-		shadow_map_pass_->SetViewSize(width_, height_);
-    }
+		shadow_map_pass_->SetViewSize(2048, 2048);
+	}
     return model_uuid;
 }
 
@@ -93,7 +175,7 @@ QString ManageEngine::removeModel(OperatorAction type)
 {
 
     QString model_uuid = "";
-    if (type == OperatorAction::ClearBlasting) // É¾³ı±¬ÆÆ¹¦ÄÜ
+    if (type == OperatorAction::ClearBlasting) // æ¸…é™¤å½“å‰é€‰ä¸­æ¨¡å‹çš„çˆ†ç‚¸æ•ˆæœã€‚
     {
         auto iter = std::find_if(list_graphic_.begin(), list_graphic_.end(),
                                  [](GraphicsEnginePtr graphic_) { return (graphic_->getCheck() == true); });
@@ -119,58 +201,63 @@ QString ManageEngine::removeModel(OperatorAction type)
         return {};
     }
     const QString removedName = (*iter)->getModelName();
+    const bool wasSelected = (*iter)->getCheck();
     list_graphic_.erase(iter);
+    if (wasSelected)
+    {
+        selectModel(QString());
+    }
     return removedName;
 }
 
 void ManageEngine::registerEngineModel()
 {
 
-    // ×¢²áÒıÇæ´´½¨º¯Êı
-    // Á¢·½Ìå
+    // æ³¨å†Œå›¾å…ƒåˆ›å»ºä¸åå¤„ç†æ¸²æŸ“æ“ä½œã€‚
+    // ç«‹æ–¹ä½“
     map_graphicengine_createfunc_.insert({OperatorAction::CreatCube, std::bind(&ManageEngine::createCubeEngine, this)});
-    // Ô²»·Ìå
+    // åœ†ç¯
     map_graphicengine_createfunc_.insert(
         {OperatorAction::CreatTourse, std::bind(&ManageEngine::createToursEngine, this)});
-    // Ô²ÖùÌå
+    // åœ†æŸ±
     map_graphicengine_createfunc_.insert(
         {OperatorAction::CreatCyliner, std::bind(&ManageEngine::createCylinderEngine, this)});
-    // Ìì¿ÕºĞ
+    // å¤©ç©ºç›’
     map_graphicengine_createfunc_.insert(
         {OperatorAction::ClearSkyBox, std::bind(&ManageEngine::createSkyBoxEngine, this)});
-    // Íø¸ñ
+    // ç½‘æ ¼åœ°é¢
     map_graphicengine_createfunc_.insert({OperatorAction::CreatGrid, std::bind(&ManageEngine::createGridEngine, this)});
-    // ĞĞĞÇ
+    // è¡Œæ˜Ÿ
     map_graphicengine_createfunc_.insert(
         {OperatorAction::CreatPlanet, std::bind(&ManageEngine::createPlanteEngine, this)});
-    // ·´Ïò
+    // åè‰²åå¤„ç†
     map_graphicengine_createfunc_.insert(
         {OperatorAction::RenderInversion, std::bind(&ManageEngine::createInversionRender, this)});
-    // »Ò¶È
+    // ç°åº¦åå¤„ç†
     map_graphicengine_createfunc_.insert(
         {OperatorAction::RenderGrayscale, std::bind(&ManageEngine::createGrayscaleRender, this)});
 
     map_graphicengine_createfunc_.insert(
-        {OperatorAction::RenderSharpen, std::bind(&ManageEngine::createSharpenRender, this)}); // Èñ»¯
+        {OperatorAction::RenderSharpen, std::bind(&ManageEngine::createSharpenRender, this)}); // é”åŒ–
 
     map_graphicengine_createfunc_.insert(
-        {OperatorAction::RenderBlur, std::bind(&ManageEngine::createBlurRender, this)}); // Ä£ºı
+        {OperatorAction::RenderBlur, std::bind(&ManageEngine::createBlurRender, this)}); // æ¨¡ç³Š
 
     map_graphicengine_createfunc_.insert(
-        {OperatorAction::RenderDetection, std::bind(&ManageEngine::createDetectionRender, this)}); // ¼ì²â
+        {OperatorAction::RenderDetection, std::bind(&ManageEngine::createDetectionRender, this)}); // è¾¹ç¼˜æ£€æµ‹
 
     map_graphicengine_createfunc_.insert(
-        {OperatorAction::RenderBlasting, std::bind(&ManageEngine::createBlastingRender, this)}); // ±¬ÆÆ
+        {OperatorAction::RenderBlasting, std::bind(&ManageEngine::createBlastingRender, this)}); // çˆ†ç‚¸æ•ˆæœ
 
     map_graphicengine_createfunc_.insert(
-        {OperatorAction::ClearRender, std::bind(&ManageEngine::clearRender, this)}); // Çå³ıäÖÈ¾
+        {OperatorAction::ClearRender, std::bind(&ManageEngine::clearRender, this)}); // å…³é—­åå¤„ç†
 
-    // ×ø±êÖá
+    // åæ ‡è½´
     map_graphicengine_createfunc_.insert({OperatorAction::CreatAxis, std::bind(&ManageEngine::createAxisEngine, this)});
-    // µÆ¹â
+    // å…‰æº
     map_graphicengine_createfunc_.insert(
         {OperatorAction::CreatLight, std::bind(&ManageEngine::createLightEngine, this)});
-    //Éî¶È²âÊÔ
+    // é˜´å½±é€šé“
 	map_graphicengine_createfunc_.insert(
 		{ OperatorAction::RenderShadow, std::bind(&ManageEngine::createShadowMapPass, this) });
 }
@@ -187,17 +274,17 @@ GraphicsEnginePtr ManageEngine::createAxisEngine()
 GraphicsEnginePtr ManageEngine::createGridEngine()
 {
     ShaderPtr light_shader = std::make_shared<Shader>("grid_vertex.vert", "scene_fragment.frag", "GridModel");
-    GraphicsEnginePtr basic_light_engine = std::make_shared<GridModel>(OperatorAction::CreatGrid, light_shader);
-    basic_light_engine->SetViewSize(width_, height_);
-    return basic_light_engine;
+    GraphicsEnginePtr engine = std::make_shared<GridModel>(OperatorAction::CreatGrid, light_shader);
+    engine->SetViewSize(width_, height_);
+    return engine;
 }
 
 GraphicsEnginePtr ManageEngine::createCubeEngine()
 {
     ShaderPtr light_shader = std::make_shared<Shader>("vertex_shader.vert", "scene_fragment.frag", "ShaderModel");
-    GraphicsEnginePtr basic_light_engine = std::make_shared<ShaderModel>(OperatorAction::CreatCube, light_shader);
-    basic_light_engine->SetViewSize(width_, height_);
-    return basic_light_engine;
+    GraphicsEnginePtr engine = std::make_shared<ShaderModel>(OperatorAction::CreatCube, light_shader);
+    engine->SetViewSize(width_, height_);
+    return engine;
 }
 
 GraphicsEnginePtr ManageEngine::createLightEngine()
@@ -219,35 +306,34 @@ GraphicsEnginePtr ManageEngine::createToursEngine()
     //   return basic_light_engine;
 
     ShaderPtr light_shader = std::make_shared<Shader>("vertex_shader.vert", "scene_fragment.frag", "ShaderModel");
-    GraphicsEnginePtr basic_light_engine = std::make_shared<ShaderModel>(OperatorAction::CreatTourse, light_shader);
-    basic_light_engine->SetViewSize(width_, height_);
-    return basic_light_engine;
+    GraphicsEnginePtr engine = std::make_shared<ShaderModel>(OperatorAction::CreatTourse, light_shader);
+    engine->SetViewSize(width_, height_);
+    return engine;
 }
 
 GraphicsEnginePtr ManageEngine::createCylinderEngine()
 {
-    ShaderPtr light_shader = std::make_shared<Shader>("vertex_shader.vert", "..\\common\\scene_fragment.frag",
-                                                      "geometry_shader.geom", "GeneralModel");
-    GraphicsEnginePtr basic_light_engine = std::make_shared<GeneralModel>(OperatorAction::CreatCyliner, light_shader);
-    basic_light_engine->SetViewSize(width_, height_);
-    return basic_light_engine;
+ ShaderPtr light_shader = std::make_shared<Shader>("vertex_shader.vert", "scene_fragment.frag", "ShaderModel");
+    GraphicsEnginePtr engine = std::make_shared<ShaderModel>(OperatorAction::CreatCyliner, light_shader);
+    engine->SetViewSize(width_, height_);
+    return engine;
 }
 
 GraphicsEnginePtr ManageEngine::createSkyBoxEngine()
 {
     ShaderPtr light_shader = std::make_shared<Shader>("vertex_shader.vs", "fragment_shader.fs", "CubeMapsModel");
-    GraphicsEnginePtr basic_light_engine = std::make_shared<CubeMapsModel>(OperatorAction::ClearSkyBox, light_shader);
-    basic_light_engine->SetViewSize(width_, height_);
-    return basic_light_engine;
+    GraphicsEnginePtr engine = std::make_shared<CubeMapsModel>(OperatorAction::ClearSkyBox, light_shader);
+    engine->SetViewSize(width_, height_);
+    return engine;
 }
 
 GraphicsEnginePtr ManageEngine::createPlanteEngine()
 {
     ShaderPtr light_shader =
         std::make_shared<Shader>("vertex_shader.vert", "..\\common\\scene_fragment.frag", "PlanteModel");
-    GraphicsEnginePtr basic_light_engine = std::make_shared<PlanetModel>(OperatorAction::CreatTourse, light_shader);
-    basic_light_engine->SetViewSize(width_, height_);
-    return basic_light_engine;
+    GraphicsEnginePtr engine = std::make_shared<PlanetModel>(OperatorAction::CreatTourse, light_shader);
+    engine->SetViewSize(width_, height_);
+    return engine;
 }
 
 GraphicsEnginePtr ManageEngine::createInversionRender()
@@ -361,20 +447,15 @@ void ManageEngine::addEngine(const GraphicsEnginePtr &graphics)
         return;
     }
     auto data = graphics->getMvpData();
-    graphics->setViewData(glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, 0.0f, -5.0f)));
-    if (graphics->getModeltype() != OperatorAction::CreatGrid &&
-        graphics->getModeltype() != OperatorAction::CreatAxis && graphics->getModeltype() != OperatorAction::CreatLight)
-    {
-        data->rotation_ =
-            glm::rotate(glm::mat4(1.0f), glm::radians(45.0f), glm::normalize(glm::vec3(1.0f, 1.0f, 0.0f)));
-    }
+    graphics->setViewData(defaultViewMatrix());
     if (graphics->getModeltype() == OperatorAction::CreatLight)
     {
         data->position_ = light_state_.panel.position;
+        // ç¯å…‰åªæ˜¯ä½ç½®æ ‡è®°ï¼Œç¼©å°æ˜¾ç¤ºä»¥å…é®æŒ¡åœºæ™¯ä¸­çš„æ¨¡å‹ï¼ˆç±»ä¼¼ Blender çš„ç¯å…‰å›¾æ ‡ï¼‰ã€‚
+        data->scale_ = glm::vec3(0.25f);
     }
     data->rebuildModel();
-    graphics->setProjectionData(glm::perspective(
-        glm::radians(45.0f), height_ > 0 ? float(width_) / float(height_) : 4.0f / 3.0f, 0.1f, 100.0f));
+    graphics->setProjectionData(defaultProjectionMatrix(width_, height_));
     if (graphics->getModeltype() == OperatorAction::ClearSkyBox)
     {
         list_graphic_.push_front(graphics);
@@ -470,6 +551,7 @@ void ManageEngine::syncLight()
         }
     }
     emit lightChanged();
+    emit selectedTransformChanged();
 }
 
 // Commit all panel fields together only after validation; rejected drafts leave the scene unchanged.
@@ -539,6 +621,47 @@ void ManageEngine::updateSelectedTransform(const glm::vec3 &position, const glm:
     {
         syncLight();
     }
+    else
+    {
+        emit selectedTransformChanged();
+    }
+}
+
+MvpDataPtr ManageEngine::selectedTransform() const
+{
+    auto it = std::find_if(list_graphic_.begin(), list_graphic_.end(),
+                          [](const auto& graphic) { return graphic->getCheck(); });
+    return it != list_graphic_.end() ? (*it)->getMvpData() : nullptr;
+}
+
+void ManageEngine::selectModel(const QString& model_name)
+{
+    GraphicsEnginePtr selected;
+    if (!model_name.isEmpty())
+    {
+        auto it = std::find_if(list_graphic_.begin(), list_graphic_.end(),
+                              [&model_name](const auto& graphic) { return graphic->getModelName() == model_name; });
+        if (it == list_graphic_.end())
+        {
+            qWarning() << "Cannot select a missing model:" << model_name;
+        }
+        else if ((*it)->getModeltype() != OperatorAction::CreatAxis &&
+                 (*it)->getModeltype() != OperatorAction::ClearSkyBox)
+        {
+            selected = *it;
+        }
+    }
+    for (const auto& graphic : list_graphic_)
+    {
+        graphic->setChecked(graphic == selected);
+        if (selected && graphic->getModeltype() == OperatorAction::CreatAxis)
+        {
+            graphic->setModelData(selected->getMvpData()->model_);
+        }
+    }
+    showAxisModel(selected != nullptr);
+    emit selectModelSignals(selected ? selected->getModelName() : QString());
+    emit selectedTransformChanged();
 }
 
 void ManageEngine::setPropertyData(const Utils::Material &material_)
@@ -559,19 +682,51 @@ void ManageEngine::paintGl()
         return;
     }
 
-    // All objects receive the same world-space light configuration.
-    // glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
+    bool shadowReady = false;
+    glm::mat4 lightSpaceMatrix(1.0f);
+    if (shadow_map_pass_ && shadow_map_pass_->isReady() &&
+        buildPrimaryLightSpaceMatrix(light_state_.config, lightSpaceMatrix))
+    {
+        shadow_map_pass_->setLightSpaceMatrix(lightSpaceMatrix);
+        shadow_map_pass_->beginRenderPass();
+        for (const auto &graphic : list_graphic_)
+        {
+            const auto type = graphic->getModeltype();
+            const bool cubeOrRing = type == OperatorAction::CreatCube || type == OperatorAction::CreatTourse;
+            if (!cubeOrRing || dynamic_cast<PlanetModel *>(graphic.get()))
+            {
+                continue;
+            }
+            shadow_map_pass_->setRenderData(graphic->getMesh(), graphic->getMvpData(), 0);
+            shadow_map_pass_->Draw();
+        }
+        shadow_map_pass_->endRenderPass();
+        shadowReady = true;
+    }
+
+    // Render the scene from the camera after the light-space depth pass.
     for (const auto &graphic_ : list_graphic_)
     {
         if (graphic_->getDefaultShader())
         {
             graphic_->getDefaultShader()->bind();
-            // Ã¿¸öÎïÌå¶¼ÓĞ¶ÀÁ¢ view Æ½ÒÆ£¬ÕâÀï°ÑµÆ¹â¿ØÖÆÆ÷Î»ÖÃ»»Ëãµ½µ±Ç°ÎïÌåÊ¹ÓÃµÄ×ø±êÏµ¡£
+            // æ¯ä¸ªå¯¹è±¡å„è‡ªç»´æŠ¤å˜æ¢çŸ©é˜µï¼Œè¿™é‡Œç»Ÿä¸€åŒæ­¥ç¯å…‰å‚æ•°ã€‚
             graphic_->getDefaultShader()->setLights(light_state_.config);
+            if (graphic_->getModeltype() == OperatorAction::CreatGrid)
+            {
+                const auto shader = graphic_->getDefaultShader();
+                shader->setBool("shadowEnabled", shadowReady);
+                shader->SetInt("shadowMap", 2);
+                if (shadowReady)
+                {
+                    shader->setMat4("lightSpaceMatrix", lightSpaceMatrix);
+                    shadow_map_pass_->bindDepthTexture(GL_TEXTURE2);
+                }
+            }
             graphic_->Draw();
         }
     }
-    // Èç¹ûÄ£ĞÍÊÇ¿Õ£¬²»½øĞĞÀëÆÁäÖÈ¾
+    // æ¨¡å‹åˆ—è¡¨ä¸ºç©ºæ—¶æ— éœ€ç»§ç»­åå¤„ç†ã€‚
     if (list_graphic_.empty())
     {
         return;
@@ -590,20 +745,6 @@ void ManageEngine::paintGl()
             screen_render_model_->Draw();
         }
     }
-    if (shadow_map_pass_)
-    {
-        shadow_map_pass_->beginRenderPass();
-        for (const auto& graphic_ : list_graphic_)
-        {
-            
-            MeshPtr mesh = graphic_->getMesh();
-            auto* planet = dynamic_cast<PlanetModel*>(graphic_.get());
-            shadow_map_pass_->setRenderData(mesh, graphic_->getMvpData(),
-                planet ? planet->instanceCount() : 0);
-            shadow_map_pass_->Draw();
-        }
-        shadow_map_pass_->endRenderPass();
-    }
 }
 
 MvpDataPtr ManageEngine::pickModel(int xpos, int ypos)
@@ -611,10 +752,10 @@ MvpDataPtr ManageEngine::pickModel(int xpos, int ypos)
     MvpDataPtr mvp_data = nullptr;
     if (list_graphic_.empty())
     {
-        showAxisModel(false);
+        selectModel(QString());
         return mvp_data;
     }
-    // Çå¿ÕÎïÌåÑ¡ÖĞ×´Ì¬
+    // è¿›å…¥æ‹¾å–å‰å…ˆæ¸…ç©ºä¸Šä¸€å¸§çš„é€‰ä¸­çŠ¶æ€ã€‚
     std::for_each(list_graphic_.begin(), list_graphic_.end(), [](auto graphic_) { graphic_->setChecked(false); });
 
     int object_id = 1;
@@ -636,29 +777,21 @@ MvpDataPtr ManageEngine::pickModel(int xpos, int ypos)
             screen_render_model_->colorPick(mvp->model_, mvp->view_, mvp->projection_, xpos, ypos, object_id);
         if (selected)
         {
-            LogInfo("¡¾Selected ¡¿ ColorID: {} \n Depth: {}", object_id, depth);
+            LogInfo("ï¿½ï¿½Selected ï¿½ï¿½ ColorID: {} \n Depth: {}", object_id, depth);
             map_engineptr[depth] = graphic_;
         }
         ++object_id;
     }
     if (!map_engineptr.empty())
     {
-        map_engineptr.begin()->second->setChecked(true);
-        const auto selectedData = map_engineptr.begin()->second->getMvpData();
-        for (const auto &graphic : list_graphic_)
-        {
-            if (graphic->getModeltype() == OperatorAction::CreatAxis)
-            {
-                graphic->setModelData(selectedData->model_);
-            }
-        }
-        selectModelSignals(map_engineptr.begin()->second->getModelName());
-        showAxisModel(true);
-        return map_engineptr.begin()->second->getMvpData();
+        selectModel(map_engineptr.begin()->second->getModelName());
+        return selectedTransform();
     }
     else
     {
-        showAxisModel(false);
+        selectModel(QString());
         return mvp_data;
     }
 }
+
+

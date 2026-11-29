@@ -25,28 +25,32 @@ class ParaConfigWidget : public QWidget
     ~ParaConfigWidget();
     void InitUI();
     void InitConnect();
-    void addCollectionToTreewidget(const QString &item_text);
+    void addCollectionToTreewidget(const QString &item_text, bool isLight = false);
     void removeCollectionFromTreewidget(const QString &item_text);
-    void updateTreewidgetItem(const QString &item_text, bool isLight = false);
+    void updateTreewidgetItem(const QString &item_text);
+    void setTransformData(const glm::vec3& position, const glm::mat4& rotation, const glm::vec3& scale);
+    void clearTransformSelection();
     LightEditWidget *lightEditor() const
     {
         return light_edit_widget_;
     }
   signals:
     void sigUpdatePropertyToEngine(const Utils::Material &value);
-    // ½«µÆÃæ°åµÄÍêÕû±à¼­²İ¸å×ª·¢¸ø³¡¾°ÒıÇæ¡£
+    void sigSelectModel(const QString& model_name);
+    void sigUpdateTransformToEngine(const glm::vec3& position, const glm::mat4& rotation, const glm::vec3& scale);
+    // å°†ç¯å…‰ç¼–è¾‘é¢æ¿æäº¤çš„é…ç½®è½¬å‘ç»™åœºæ™¯å¼•æ“ã€‚
     void sigUpdateLightToEngine(const Lighting::LightPanelData &data);
   private slots:
     void slotsTreeWidgetItemClicked(QTreeWidgetItem *item, int column);
 
   private:
-    // ¼¯ºÏÊ÷½çÃæ
+    // åˆ›å»ºå¹¶å¸ƒå±€é›†åˆæ ‘æ§ä»¶ã€‚
     void initCollectionWidget();
     void initTreewidget();
-    // ÊôĞÔÉèÖÃ½çÃæ
+    // åˆ›å»ºæè´¨ä¸å˜æ¢å±æ€§ç¼–è¾‘åŒºåŸŸã€‚
     void initPropertyConfigWidget();
     QWidget *initToolButtons();
-    // ¸üĞÂÊôĞÔ±à¼­½çÃæ
+    // æ ¹æ®å½“å‰é€‰ä¸­é¡¹åˆ·æ–°å±æ€§ç¼–è¾‘å™¨å†…å®¹ã€‚
     void updatePropertyEditorWidget();
 
   private:

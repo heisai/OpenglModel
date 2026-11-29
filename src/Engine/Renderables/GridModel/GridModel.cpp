@@ -22,6 +22,9 @@ void GridModel::Draw()
 	glm::mat4 invView = glm::inverse(mvp_data_->view_);
 	glm::vec3 camPosWorld = glm::vec3(invView[3]);
 	default_shader_->setVec3("viewPos", camPosWorld);
+	default_shader_->setVec3("fogColor", kViewportBackgroundColor);
+	default_shader_->setFloat("fogStart", 12.0f);
+	default_shader_->setFloat("fogEnd", 45.0f);
 
 	gamma_enabled_ = true;
 	default_shader_->setBool("gamma", gamma_enabled_);
@@ -86,5 +89,6 @@ void GridModel::InitBufferData()
 	// --------------------
 	default_shader_->bind();
 	default_shader_->SetInt("floorTexture", 0);
+	default_shader_->SetInt("shadowMap", 2);
 
 }

@@ -1,5 +1,6 @@
 #include "ParaConfigWidget.h"
 #include "ui_ParaConfigWidget.h"
+#include <QSignalBlocker>
 ParaConfigWidget::ParaConfigWidget(QWidget *parent)
     : QWidget(parent), ui(new Ui::ParaConfigWidget), collection_treewidget_(nullptr), treewidgetitem_(nullptr),
       stackwidget_(nullptr), property_editor_widget_(nullptr), light_edit_widget_(nullptr)
@@ -32,6 +33,10 @@ void ParaConfigWidget::InitConnect()
                 {
                     slotsTreeWidgetItemClicked(items.first(), 0);
                 }
+                else
+                {
+                    emit sigSelectModel(QString());
+                }
             });
 }
 
@@ -46,6 +51,7 @@ void ParaConfigWidget::slotsTreeWidgetItemClicked(QTreeWidgetItem *item, int col
     {
         stackwidget_->setCurrentWidget(property_editor_widget_);
     }
+    emit sigSelectModel(item->data(0, Qt::UserRole + 1).toString());
 }
 
 void ParaConfigWidget::initCollectionWidget()
@@ -73,13 +79,16 @@ void ParaConfigWidget::initTreewidget()
     collection_treewidget_->expandAll();
 }
 
-void ParaConfigWidget::addCollectionToTreewidget(const QString &item_text)
+void ParaConfigWidget::addCollectionToTreewidget(const QString &item_text, bool isLight)
 {
     if (item_text.isEmpty())
     {
         return;
     }
-    treewidgetitem_->addChild(new QTreeWidgetItem({item_text}));
+    auto *item = new QTreeWidgetItem({item_text});
+    item->setData(0, Qt::UserRole, isLight);
+    item->setData(0, Qt::UserRole + 1, item_text);
+    treewidgetitem_->addChild(item);
 }
 
 void ParaConfigWidget::removeCollectionFromTreewidget(const QString &item_text)
@@ -92,40 +101,38 @@ void ParaConfigWidget::removeCollectionFromTreewidget(const QString &item_text)
         collection_treewidget_->findItems(item_text, Qt::MatchExactly | Qt::MatchRecursive);
     if (!items.isEmpty())
     {
-        treewidgetitem_->removeChild(items.at(0));
+        delete items.at(0);
     }
 }
 
-void ParaConfigWidget::updateTreewidgetItem(const QString &item_text, bool isLight)
+void ParaConfigWidget::updateTreewidgetItem(const QString &item_text)
 {
-    // 清空当前节点的选中状态
-    int count = treewidgetitem_->childCount();
-    for (int index = 0; index < count; index++)
+    const QSignalBlocker blocker(collection_treewidget_);
+    collection_treewidget_->clearSelection();
+    collection_treewidget_->setCurrentItem(nullptr);
+    stackwidget_->setCurrentWidget(property_editor_widget_);
+    for (int index = 0; index < treewidgetitem_->childCount(); ++index)
     {
-        treewidgetitem_->child(index)->setSelected(false);
-    }
-
-    // 设置选中状态
-    QList<QTreeWidgetItem *> items =
-        collection_treewidget_->findItems(item_text, Qt::MatchExactly | Qt::MatchRecursive);
-    if (isLight)
-    {
-        items.clear();
-        for (int index = 0; index < count; ++index)
+        auto* item = treewidgetitem_->child(index);
+        if (!item_text.isEmpty() && item->data(0, Qt::UserRole + 1).toString() == item_text)
         {
-            if (treewidgetitem_->child(index)->data(0, Qt::UserRole).toBool())
-            {
-                items.append(treewidgetitem_->child(index));
-            }
+            collection_treewidget_->setCurrentItem(item);
+            stackwidget_->setCurrentWidget(item->data(0, Qt::UserRole).toBool()
+                ? static_cast<QWidget*>(light_edit_widget_) : static_cast<QWidget*>(property_editor_widget_));
+            break;
         }
     }
-    if (!items.isEmpty())
-    {
-        items.at(0)->setSelected(true);
-    }
+}
 
-    // 更新模型属性信息
-    // emit sigUpdatePropertyToEngine(property_editor_widget_->getPropertyInfo());
+void ParaConfigWidget::setTransformData(const glm::vec3& position, const glm::mat4& rotation,
+    const glm::vec3& scale)
+{
+    property_editor_widget_->setTransformData(position, rotation, scale);
+}
+
+void ParaConfigWidget::clearTransformSelection()
+{
+    property_editor_widget_->clearTransformSelection();
 }
 void ParaConfigWidget::initPropertyConfigWidget()
 {
@@ -144,6 +151,8 @@ void ParaConfigWidget::initPropertyConfigWidget()
     connect(property_editor_widget_, &PropertyEditorWidget::sigUpdatePropertyInfo,
             [this](const Utils::Material &value) { emit sigUpdatePropertyToEngine(value); });
     connect(light_edit_widget_, &LightEditWidget::sigUpdateLightPanel, this, &ParaConfigWidget::sigUpdateLightToEngine);
+    connect(property_editor_widget_, &PropertyEditorWidget::sigUpdateTransformInfo,
+            this, &ParaConfigWidget::sigUpdateTransformToEngine);
 }
 
 QWidget *ParaConfigWidget::initToolButtons()

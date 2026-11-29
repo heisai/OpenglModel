@@ -3,37 +3,39 @@
 #include <qdebug.h>
 #include <QUuid>
 #include "../Render/LightConfig.h"
-// ÃüÃû¹æ·¶ËµÃ÷£º
-// - ÀàÃûÊ¹ÓÃ PascalCase£¨Ê××ÖÄ¸´óĞ´£©ÒÔÇø·ÖÀàĞÍÓë±äÁ¿¡£
-// - ³ÉÔ±º¯ÊıÊ¹ÓÃ camelCase£¨Ê××ÖÄ¸Ğ¡Ğ´µÄÍÕ·åÊ½£©£¬²ÎÊıÈ«²¿Ğ¡Ğ´£¬±ãÓÚÔÄ¶ÁÓëÒ»ÖÂĞÔ¡£
-// - ³ÉÔ±±äÁ¿ÒÔºó×ºÏÂ»®ÏßÃüÃû£¨ÀıÈç width_£©£¬±ÜÃâÓë²ÎÊıÃû³åÍ»£¬Ìá¸ß¿É¶ÁĞÔ¡£
-// - ³£Á¿ÒÔ K ¿ªÍ·: KExampleValue¡£´ËÎÄ¼şÎ´¶¨Òå³£Á¿£¬½öËµÃ÷¹æÔò¡£
-// ÕâÑù¿ÉÒÔÍ³Ò»¹¤³Ì±àÂë·ç¸ñ£¬¼õÉÙÆçÒå²¢·½±ãÎ¬»¤¡£
+// å‘½åè§„èŒƒè¯´æ˜ï¼š
+// - ç±»å‹åä½¿ç”¨ PascalCaseï¼ˆé¦–å­—æ¯å¤§å†™ï¼‰ã€‚
+// - æˆå‘˜å‡½æ•°ä½¿ç”¨ camelCaseï¼ˆé¦–å­—æ¯å°å†™ï¼‰ã€‚
+// - æˆå‘˜å˜é‡ä½¿ç”¨ä¸‹åˆ’çº¿åç¼€ï¼Œä¾‹å¦‚ width_ã€‚
+// - å¸¸é‡å»ºè®®ä½¿ç”¨å‰ç¼€ Kï¼Œä¾‹å¦‚ KExampleValueã€‚
+// æ³¨é‡Šç»Ÿä¸€ä½¿ç”¨ç®€æ´ä¸­æ–‡ï¼Œé¿å…æ­§ä¹‰å¹¶ä¾¿äºé•¿æœŸç»´æŠ¤ã€‚
 
 class ManageEngine : public QObject
 {
     Q_OBJECT
   public:
-    // ³õÊ¼»¯³¡¾°¹ÜÀíÆ÷²¢×¢²áÄ£ĞÍÓëäÖÈ¾²Ù×÷¡£
+    // åˆå§‹åŒ–ç®¡ç†å™¨å¹¶æ³¨å†Œæ¨¡å‹å·¥å‚ä¸æ¸²æŸ“æ“ä½œã€‚
     ManageEngine();
 
-    // ´°¿Ú/ÊÓ¿Ú´óĞ¡
-    // ¸üĞÂÊÓ¿Ú³ß´ç¡¢¶ÔÏóÍ¶Ó°¾ØÕó¼°ÀëÆÁäÖÈ¾³ß´ç¡£
+    // è§†å›¾ä¸çª—å£å°ºå¯¸
+    // æ›´æ–°æŠ•å½±å‚æ•°ï¼Œå¹¶åŒæ­¥æ‰€æœ‰æ¸²æŸ“å¯¹è±¡çš„å°ºå¯¸ã€‚
     void setViewSize(int width, int height);
-    // ´´½¨Ä£ĞÍ
-    // Ö´ĞĞ´´½¨»òäÖÈ¾²Ù×÷£»´´½¨Ä£ĞÍÊ±·µ»ØÎ¨Ò»Ãû³Æ¡£
+    // åˆ›å»ºæ¨¡å‹
+    // æ ¹æ®ç±»å‹åˆ›å»ºæ¨¡å‹å¹¶è¿”å›å”¯ä¸€åç§°ã€‚
     QString createModel(OperatorAction type);
-    // É¾³ıÖ¸¶¨ÀàĞÍ»òÑ¡ÖĞÄ£ĞÍ£¬»ò¹Ø±ÕÑ¡ÖĞÄ£ĞÍµÄ±¬Õ¨Ğ§¹û¡£
+    // åˆ é™¤æŒ‡å®šç±»å‹æˆ–å½“å‰é€‰ä¸­æ¨¡å‹ï¼Œå¹¶å¤„ç†ç›¸å…³çŠ¶æ€ã€‚
     QString removeModel(OperatorAction type);
-    // äÖÈ¾ / Ê°È¡ / ³õÊ¼»¯
-    // ÉÏ´«Í³Ò»ÊÀ½çµÆ¹â²¢»æÖÆ³¡¾°¼°ÒÑÆôÓÃµÄºó´¦Àí¡£
+    // æ¸²æŸ“ / æ‹¾å– / åˆå§‹åŒ–
+    // æ‰§è¡Œæ¯å¸§æ¸²æŸ“æµç¨‹å¹¶åŒæ­¥å…‰ç…§å‚æ•°ã€‚
     void paintGl();
-    // °´ÊÓ¿ÚÏñËØ×ø±êÊ°È¡×î½üÄ£ĞÍ£¬¸üĞÂÑ¡ÔñºÍ×ø±êÖá£¬·µ»ØÆä±ä»»¡£
+    // æ‰§è¡Œé¢œè‰²æ‹¾å–ï¼Œè¿”å›é€‰ä¸­æ¨¡å‹çš„å˜æ¢æ•°æ®ã€‚
     MvpDataPtr pickModel(int xpos, int ypos);
-    // ÔÚµ±Ç° OpenGL ÉÏÏÂÎÄ³õÊ¼»¯³¡¾°¼°ÀëÆÁäÖÈ¾×ÊÔ´¡£
+    // æŒ‰åç§°é€‰æ‹©å¯ç¼–è¾‘æ¨¡å‹ï¼›ç©ºåç§°æ¸…é™¤é€‰æ‹©ã€‚
+    void selectModel(const QString& model_name);
+    MvpDataPtr selectedTransform() const;
+    // åœ¨å½“å‰ OpenGL ä¸Šä¸‹æ–‡ä¸­åˆå§‹åŒ–æ¸²æŸ“èµ„æºã€‚
     void initializeGl();
-    // ÉèÖÃÊôĞÔÅäÖÃĞÅÏ¢
-    //  ¸üĞÂµ±Ç°Ñ¡ÖĞÄ£ĞÍµÄ²ÄÖÊ¡£
+    // æ›´æ–°å½“å‰é€‰ä¸­æ¨¡å‹çš„æè´¨å‚æ•°ã€‚
     void setPropertyData(const Utils::Material &material_);
     // Validate and atomically apply the full panel; reject invalid input without changing state.
     bool applyLightPanelData(const Lighting::LightPanelData &data);
@@ -52,81 +54,65 @@ class ManageEngine : public QObject
 
   private:
     Lighting::LightState light_state_;
-    // Í¬²½»º´æ²ÎÊıÖÁµÚÒ»ÕµµÆ¡¢µÆÌå¼°Æä×ø±êÖá£¬²¢Í¨Öª½çÃæ»ØÏÔ¡£
+    // åŒæ­¥ç¯å…‰é¢æ¿ä¸æ¸²æŸ“æ€ï¼ˆç¯å…‰æ¨¡å‹ã€è½´ã€UIé€šçŸ¥ï¼‰ã€‚
     void syncLight();
 
-    // ×¢²áÒıÇæ´´½¨º¯Êı
-    //  ×¢²á²Ù×÷ÀàĞÍÓëÄ£ĞÍ¹¤³§¡¢äÖÈ¾´¦Àíº¯ÊıµÄ¶ÔÓ¦¹ØÏµ¡£
+    // æ³¨å†Œæ¨¡å‹ä¸æ¸²æŸ“æ“ä½œçš„å·¥å‚æ˜ å°„ã€‚
     void registerEngineModel();
-    // ´´½¨×ø±êÖá
-    //  ´´½¨½öÓÃÓÚÏÔÊ¾µÄ XYZ ×ø±êÖáÄ£ĞÍ¡£
+    // åˆ›å»ºåæ ‡è½´æ¨¡å‹ï¼ˆXYZå‚è€ƒè½´ï¼‰ã€‚
     GraphicsEnginePtr createAxisEngine();
-    // ´´½¨Íø¸ñ
-    //  ´´½¨Ê¹ÓÃ³¡¾°µÆ¹âµÄµØÃæÍø¸ñÄ£ĞÍ¡£
+    // åˆ›å»ºåœ°é¢ç½‘æ ¼æ¨¡å‹ã€‚
     GraphicsEnginePtr createGridEngine();
-    // ´´½¨Á¢·½Ìå
-    //  ´´½¨Ê¹ÓÃ³¡¾°µÆ¹âµÄÁ¢·½ÌåÄ£ĞÍ¡£
+    // åˆ›å»ºç«‹æ–¹ä½“æ¨¡å‹ã€‚
     GraphicsEnginePtr createCubeEngine();
-    // ´´½¨¹âÔ´
-    //  ´´½¨±íÊ¾µÚÒ»ÕµµÆÎ»ÖÃµÄ¿É¼ûµÆÌåÄ£ĞÍ¡£
+    // åˆ›å»ºå…‰æºå¯è§†åŒ–æ¨¡å‹ã€‚
     GraphicsEnginePtr createLightEngine();
-    // ´´½¨Ô²ÖùÌå
-    //  ´´½¨Ô²»·Ä£ĞÍ²¢ÅäÖÃ³¡¾°¹âÕÕ×ÅÉ«Æ÷¡£
+    // åˆ›å»ºåœ†ç¯æ¨¡å‹ã€‚
     GraphicsEnginePtr createToursEngine();
-    // ´´½¨Ô²»·Ìå
-    //  ´´½¨Ô²ÖùÄ£ĞÍ²¢ÅäÖÃÖ§³Ö±¬Õ¨Ğ§¹ûµÄ¼¸ºÎ×ÅÉ«Æ÷¡£
+    // åˆ›å»ºåœ†æŸ±æ¨¡å‹ã€‚
     GraphicsEnginePtr createCylinderEngine();
-    // ´´½¨Ìì¿ÕºĞ×Ó
-    //  ´´½¨Á¢·½ÌåÌùÍ¼Ìì¿ÕºĞÄ£ĞÍ¡£
+    // åˆ›å»ºå¤©ç©ºç›’æ¨¡å‹ã€‚
     GraphicsEnginePtr createSkyBoxEngine();
-    // ´´½¨ĞĞĞÇ
-    //  ´´½¨Ê¹ÓÃÊµÀı¾ØÕó»æÖÆµÄĞĞĞÇÄ£ĞÍ¡£
+    // åˆ›å»ºè¡Œæ˜Ÿæ¨¡å‹ã€‚
     GraphicsEnginePtr createPlanteEngine();
 
-    // ·´Ïà
-    //  ÆôÓÃ·´É«ºó´¦Àí£»²»´´½¨Ä£ĞÍ£¬·µ»Ø¿ÕÖ¸Õë¡£
+    // åå¤„ç†ï¼šåè‰²ã€‚
     GraphicsEnginePtr createInversionRender();
-    // »Ò¶È
-    //  ÆôÓÃ»Ò¶Èºó´¦Àí£»²»´´½¨Ä£ĞÍ£¬·µ»Ø¿ÕÖ¸Õë¡£
+    // åå¤„ç†ï¼šç°åº¦ã€‚
     GraphicsEnginePtr createGrayscaleRender();
-    // Èğ»¯
-    //  ÆôÓÃÈñ»¯ºó´¦Àí£»²»´´½¨Ä£ĞÍ£¬·µ»Ø¿ÕÖ¸Õë¡£
+    // åå¤„ç†ï¼šé”åŒ–ã€‚
     GraphicsEnginePtr createSharpenRender();
-    // Ä£ºı
-    //  ÆôÓÃÄ£ºıºó´¦Àí£»²»´´½¨Ä£ĞÍ£¬·µ»Ø¿ÕÖ¸Õë¡£
+    // åå¤„ç†ï¼šæ¨¡ç³Šã€‚
     GraphicsEnginePtr createBlurRender();
-    // ¼ì²â
-    //  ÆôÓÃ±ßÔµ¼ì²âºó´¦Àí£»²»´´½¨Ä£ĞÍ£¬·µ»Ø¿ÕÖ¸Õë¡£
+    // åå¤„ç†ï¼šè¾¹ç¼˜æ£€æµ‹ã€‚
     GraphicsEnginePtr createDetectionRender();
-    // ±¬ÆÆÄ£Ê½
-    //  ÆôÓÃÑ¡ÖĞÄ£ĞÍµÄ±¬Õ¨Ğ§¹û£»²»´´½¨Ä£ĞÍ£¬·µ»Ø¿ÕÖ¸Õë¡£
+    // åå¤„ç†ï¼šçˆ†ç‚¸æ•ˆæœã€‚
     GraphicsEnginePtr createBlastingRender();
-    // ¹Ø±Õºó´¦Àí£»²»´´½¨Ä£ĞÍ£¬·µ»Ø¿ÕÖ¸Õë¡£
+    // æ¸…é™¤åå¤„ç†æ•ˆæœã€‚
     GraphicsEnginePtr clearRender();
-	// ´´½¨ÒõÓ°
+	// åˆ›å»ºé˜´å½±æ˜ å°„é€šé“ã€‚
     GraphicsEnginePtr createShadowMapPass();
     // GraphicsEnginePtr createInversionRender();
 
-    // Íâ²¿Ä£ĞÍ¼ÓÔØµÄÔ¤ÁôÈë¿Ú£¬Ä¿Ç°Î´ÊµÏÖ¡£
+    // é¢„ç•™ï¼šå¤–éƒ¨æ¨¡å‹åŠ è½½ï¼ˆå½“å‰æœªå®ç°ï¼‰ã€‚
     void createLoadModelEngine();
-    // »ìºÏÄ£ĞÍµÄÔ¤ÁôÈë¿Ú£¬Ä¿Ç°Î´ÊµÏÖ¡£
+    // é¢„ç•™ï¼šæ··åˆæ¨¡å‹åˆ›å»ºï¼ˆå½“å‰æœªå®ç°ï¼‰ã€‚
     void createMixEngine();
-    // Õ¹Ê¾×ø±êÖáÄ£ĞÍ
-    //  ÉèÖÃ×ø±êÖáÄ£ĞÍµÄÏÔÊ¾×´Ì¬¡£
+    // æ§åˆ¶åæ ‡è½´æ¨¡å‹æ˜¾ç¤ºçŠ¶æ€ã€‚
     void showAxisModel(bool flag);
 
   protected:
-    // ³õÊ¼»¯Ä£ĞÍ±ä»»¼°¹²ÏíÏà»ú£¬·ÖÅäÃû³Æ²¢¼ÓÈë³¡¾°¡£
+    // å°†æ¨¡å‹åŠ å…¥åœºæ™¯å¹¶å®Œæˆåˆå§‹å˜æ¢è®¾ç½®ã€‚
     void addEngine(const GraphicsEnginePtr &graphics);
-    // ÎªÄ£ĞÍÃû³Æ¸½¼ÓµİÔö±àºÅ£¬±£Ö¤Í¬ÀàÄ£ĞÍÃû³ÆÎ¨Ò»¡£
+    // ä¸ºæ¨¡å‹åè¿½åŠ åºå·ï¼Œä¿è¯åŒç±»å‹åç§°å”¯ä¸€ã€‚
     void generateUuid(QString &model_name);
   signals:
-    // Ñ¡ÖĞÄ£ĞÍĞÅºÅ
-    //  Í¨Öª½çÃæµ±Ç°Ê°È¡Ñ¡ÖĞµÄÄ£ĞÍÃû³Æ¡£
+    // é€‰ä¸­æ¨¡å‹ä¿¡å·ï¼šé€šçŸ¥ç•Œé¢å½“å‰é€‰ä¸­æ¨¡å‹åã€‚
     void selectModelSignals(const QString model_uuid);
-    // Í¨Öª½çÃæµÆ¹â²ÎÊıÒÑ¸üĞÂ£¬¿É¶ÁÈ¡×´Ì¬½øĞĞ»ØÏÔ¡£
+    void selectedTransformChanged();
+    // å…‰ç…§å˜æ›´ä¿¡å·ï¼šé€šçŸ¥ç•Œé¢åˆ·æ–°ç¯å…‰çŠ¶æ€ã€‚
     void lightChanged();
-    // Í¨Öª½çÃæÏÔÊ¾Î´Í¨¹ıĞ£ÑéµÄÔ­Òò£¬Ê§°ÜÊ±²»·¢³ö lightChanged¡£
+    // å…‰ç…§ç¼–è¾‘è¢«æ‹’ç»ä¿¡å·ï¼šæºå¸¦å¤±è´¥åŸå› ã€‚
     void lightEditRejected(const QString &message);
 
   public:
@@ -136,6 +122,6 @@ class ManageEngine : public QObject
     int height_ = 0;
     std::unique_ptr<ScreenRenderModel> screen_render_model_;
     std::unique_ptr<ShadowMapPass> shadow_map_pass_; 
-    // Ó³ÉäÄ£ĞÍIDÓëÒıÇæID¹ØÏµ
+    // æ¨¡å‹ååˆ°åºå·çš„æ˜ å°„ï¼Œç”¨äºç”Ÿæˆå”¯ä¸€åç§°ã€‚
     std::map<QString, unsigned int> map_model_id_;
 };

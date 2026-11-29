@@ -14,10 +14,10 @@ class HoverToolWidget : public QWidget
 public:
     enum ModelState
     {
-        MoveState,      //�ƶ�״̬
-        RotateState,    //��ת״̬
-		ScaleState,      //����״̬
-		SelectState,    //ѡ��״̬
+        MoveState,      // 平移操作状态
+        RotateState,    // 旋转操作状态
+		ScaleState,      // 缩放操作状态
+		SelectState,    // 选择操作状态
     };
     explicit HoverToolWidget(QWidget* parent = nullptr);
     ~HoverToolWidget() = default;
