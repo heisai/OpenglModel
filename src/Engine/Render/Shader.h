@@ -25,7 +25,7 @@ public:
 	//设置材质属性
 	void setMaterial(const Utils::Material& material_info, bool hasDiffuseMap, bool hasSpecularMap);
 	//设置光照属性
-    void setLights(const Lighting::LightConfig& config);
+    void setLights(const Lighting::LightState& state);
     void setBool(const std::string& name, bool value) ;
     void SetInt(const std::string& name, int value) ;
     void SetuInt(const std::string& name, unsigned int value) ;

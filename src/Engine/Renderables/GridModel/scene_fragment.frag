@@ -10,8 +10,12 @@ in VS_OUT {
 } fs_in;
 uniform sampler2D floorTexture;
 uniform sampler2D shadowMap;
+uniform samplerCube pointShadowMap;
 uniform mat4 lightSpaceMatrix;
 uniform bool shadowEnabled;
+uniform bool pointShadowEnabled;
+uniform vec3 pointLightPosition;
+uniform float pointShadowFarPlane;
 uniform bool gamma;
 uniform vec3 fogColor;
 uniform float fogStart;
@@ -45,6 +49,32 @@ float calculateShadow(vec3 worldPosition, vec3 normal, vec3 toLight)
 	return shadow / 9.0;
 }
 
+float calculatePointShadow(vec3 worldPosition, vec3 normal, vec3 toLight)
+{
+	vec3 lightToFragment = worldPosition - pointLightPosition;
+	float currentDepth = length(lightToFragment);
+	if (currentDepth <= 0.0 || currentDepth >= pointShadowFarPlane)
+		return 0.0;
+
+	float bias = max(0.05 * (1.0 - dot(normal, toLight)), 0.005);
+	// PCF：沿 20 个固定方向偏移采样方向向量，半径随距离增大以柔化远处阴影边缘
+	const vec3 sampleOffsets[20] = vec3[](
+		vec3( 1,  1,  1), vec3( 1, -1,  1), vec3(-1, -1,  1), vec3(-1,  1,  1),
+		vec3( 1,  1, -1), vec3( 1, -1, -1), vec3(-1, -1, -1), vec3(-1,  1, -1),
+		vec3( 1,  1,  0), vec3( 1, -1,  0), vec3(-1, -1,  0), vec3(-1,  1,  0),
+		vec3( 1,  0,  1), vec3(-1,  0,  1), vec3( 1,  0, -1), vec3(-1,  0, -1),
+		vec3( 0,  1,  1), vec3( 0, -1,  1), vec3( 0, -1, -1), vec3( 0,  1, -1));
+	float diskRadius = (1.0 + currentDepth / pointShadowFarPlane) * 0.02;
+	float shadow = 0.0;
+	for (int i = 0; i < 20; ++i)
+	{
+		float closestDepth = texture(pointShadowMap,
+			lightToFragment + sampleOffsets[i] * diskRadius).r * pointShadowFarPlane;
+		shadow += currentDepth - bias > closestDepth ? 1.0 : 0.0;
+	}
+	return shadow / 20.0;
+}
+
 void main()
 {
 	vec3 baseColor = texture(floorTexture, fs_in.TexCoords).rgb;
@@ -58,6 +88,12 @@ void main()
 		if (i == 0 && shadowEnabled)
 		{
 			float shadow = calculateShadow(fs_in.FragPos, normal, toLight);
+			vec3 ambient = lights[i].La * baseColor * lightFactor(lights[i], fs_in.FragPos, toLight);
+			contribution = ambient + (contribution - ambient) * (1.0 - shadow);
+		}
+		else if (i == 0 && pointShadowEnabled)
+		{
+			float shadow = calculatePointShadow(fs_in.FragPos, normal, toLight);
 			vec3 ambient = lights[i].La * baseColor * lightFactor(lights[i], fs_in.FragPos, toLight);
 			contribution = ambient + (contribution - ambient) * (1.0 - shadow);
 		}

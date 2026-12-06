@@ -90,5 +90,6 @@ void GridModel::InitBufferData()
 	default_shader_->bind();
 	default_shader_->SetInt("floorTexture", 0);
 	default_shader_->SetInt("shadowMap", 2);
+	default_shader_->SetInt("pointShadowMap", 3);
 
 }

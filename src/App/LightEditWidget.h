@@ -5,7 +5,7 @@
 #include <QMetaType>
 #include "../Engine/Render/LightConfig.h"
 
-Q_DECLARE_METATYPE(Lighting::LightPanelData)
+Q_DECLARE_METATYPE(Lighting::LightState)
 
 class QDoubleSpinBox;
 class QLabel;
@@ -29,28 +29,27 @@ class LightEditWidget : public QWidget
     void initUI();
     // 连接控件变更与面板数据更新信号。
     void initConnect();
-    // 返回当前编辑控件对应的灯光配置。
-    Lighting::LightPanelData panelData() const;
-    // 用给定配置刷新所有灯光编辑控件。
-    void setPanelData(const Lighting::LightPanelData &data);
+    // 用完整灯光状态刷新编辑控件。
+    void setLightState(const Lighting::LightState &state);
     // 显示灯光配置校验失败的原因。
     void showValidationError(const QString &message);
 
   signals:
-    // 用户修改灯光参数后发送新的面板配置。
-    void sigUpdateLightPanel(const Lighting::LightPanelData &data);
+    // 用户修改灯光参数后发送完整灯光状态。
+    void sigUpdateLightState(const Lighting::LightState &state);
 
   private slots:
     // 汇总控件状态并通知外部配置已更新。
     void onPanelChanged();
 
   private:
+    void refreshControls();
     // 更新指定输入框的值并触发面板变更处理。
     void onValueChanged(int index, double value);
     Ui::LightEditWidget *ui;
     QDoubleSpinBox *values_[8]{};
     QLabel *error_ = nullptr;
-    Lighting::LightPanelData panel_data_;
+    Lighting::LightState light_state_;
 };
 
 #endif // LIGHTEDITWIDGET_H

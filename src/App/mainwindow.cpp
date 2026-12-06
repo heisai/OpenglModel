@@ -58,15 +58,15 @@ void MainWindow::InitConnect()
     refreshTransform();
     // 将属性面板提交的灯光配置应用到场景引擎。
     connect(ui->widget, &ParaConfigWidget::sigUpdateLightToEngine, this,
-            [this](const Lighting::LightPanelData &data)
+            [this](const Lighting::LightState &state)
             {
-                if (manage_engine_moudle_->applyLightPanelData(data))
+                if (manage_engine_moudle_->applyLightState(state))
                 {
                     ui->openGLWidget->update();
                 }
             });
     auto refreshLight = [this]()
-    { ui->widget->lightEditor()->setPanelData(manage_engine_moudle_->currentLightPanelData()); };
+    { ui->widget->lightEditor()->setLightState(manage_engine_moudle_->lightState()); };
     connect(manage_engine_moudle_.get(), &ManageEngine::lightChanged, this, refreshLight);
     connect(manage_engine_moudle_.get(), &ManageEngine::lightEditRejected, ui->widget->lightEditor(),
             &LightEditWidget::showValidationError);

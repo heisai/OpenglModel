@@ -102,7 +102,15 @@ Translator &Translator::getInstance()
     instance.translator_map_["Inner angle"] = tr("Inner angle");
     instance.translator_map_["Outer angle"] = tr("Outer angle");
     instance.translator_map_["Invalid light type or mode"] = tr("Invalid light type or mode");
+    instance.translator_map_["Invalid light mode"] = tr("Invalid light mode");
     instance.translator_map_["Light values must be finite"] = tr("Light values must be finite");
+    instance.translator_map_["Light count must be between 1 and the shader limit"] =
+        tr("Light count must be between 1 and the shader limit");
+    instance.translator_map_["Light direction must be nonzero"] = tr("Light direction must be nonzero");
+    instance.translator_map_["Point light position or attenuation is invalid"] =
+        tr("Point light position or attenuation is invalid");
+    instance.translator_map_["Spot light values must be finite and attenuation must be valid"] =
+        tr("Spot light values must be finite and attenuation must be valid");
     instance.translator_map_["Direction must be nonzero and 0 <= inner < outer < 90 degrees"] =
         tr("Direction must be nonzero and 0 <= inner < outer < 90 degrees");
     instance.translator_map_["light"] = tr("light");

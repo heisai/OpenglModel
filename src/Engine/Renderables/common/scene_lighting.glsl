@@ -1,7 +1,7 @@
 #ifndef SCENE_LIGHTING_GLSL
 #define SCENE_LIGHTING_GLSL
 
-// 与 C++ 的 Lighting::LightConfig::MaxLights 保持一致。
+// 与 C++ 的 Lighting::LightState::kMaxLights 保持一致。
 const int MAX_LIGHTS = 8;
 struct LightInfo {
 	int Type;           // 0：方向光，1：点光，2：聚光

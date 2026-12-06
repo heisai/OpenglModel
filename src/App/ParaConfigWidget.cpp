@@ -150,7 +150,7 @@ void ParaConfigWidget::initPropertyConfigWidget()
 
     connect(property_editor_widget_, &PropertyEditorWidget::sigUpdatePropertyInfo,
             [this](const Utils::Material &value) { emit sigUpdatePropertyToEngine(value); });
-    connect(light_edit_widget_, &LightEditWidget::sigUpdateLightPanel, this, &ParaConfigWidget::sigUpdateLightToEngine);
+    connect(light_edit_widget_, &LightEditWidget::sigUpdateLightState, this, &ParaConfigWidget::sigUpdateLightToEngine);
     connect(property_editor_widget_, &PropertyEditorWidget::sigUpdateTransformInfo,
             this, &ParaConfigWidget::sigUpdateTransformToEngine);
 }

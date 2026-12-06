@@ -1,6 +1,7 @@
 ﻿#include "ManageEngine.h"
 #include "../../Common/Translator.h"
 #include <cmath>
+#include <type_traits>
 
 namespace
 {
@@ -8,6 +9,27 @@ namespace
 bool finiteVector(const glm::vec3 &value)
 {
     return std::isfinite(value.x) && std::isfinite(value.y) && std::isfinite(value.z);
+}
+
+glm::vec3 lightMarkerPosition(const Lighting::Light &light)
+{
+    if (const auto *point = std::get_if<Lighting::PointLight>(&light.parameters))
+    {
+        return point->position;
+    }
+    if (const auto *spot = std::get_if<Lighting::SpotLight>(&light.parameters))
+    {
+        return spot->position;
+    }
+    return Lighting::Defaults::kPrimaryPosition;
+}
+
+bool validAttenuation(const Lighting::Attenuation &attenuation)
+{
+    return std::isfinite(attenuation.constant) && std::isfinite(attenuation.linear) &&
+           std::isfinite(attenuation.quadratic) && attenuation.constant >= 0.0f &&
+           attenuation.linear >= 0.0f && attenuation.quadratic >= 0.0f &&
+           attenuation.constant + attenuation.linear + attenuation.quadratic > 0.0f;
 }
 
 // 仿 Blender 默认“用户透视”：相机位于场景右前上方，斜向俯视原点，地平线落在画面上部。
@@ -28,93 +50,75 @@ glm::mat4 defaultProjectionMatrix(int width, int height)
     return glm::perspective(glm::radians(45.0f), aspect, 0.1f, 100.0f);
 }
 
-// Validate the full draft before committing any field; UI and gizmo edits share these rules.
-QString validateLightPanelData(const Lighting::LightPanelData &data)
+// Validate the full draft before committing it; UI and gizmo edits share these rules.
+QString validateLightState(const Lighting::LightState &state)
 {
-    const bool validType = data.type == Lighting::LightType::Directional || data.type == Lighting::LightType::Point ||
-                           data.type == Lighting::LightType::Spot;
-    const bool validMode = data.mode == Lighting::LightMode::Single || data.mode == Lighting::LightMode::Multiple;
-    if (!validType || !validMode)
+    if (state.mode != Lighting::LightMode::Single && state.mode != Lighting::LightMode::Multiple)
     {
-        return TR("Invalid light type or mode");
+        return TR("Invalid light mode");
     }
-    const float directionLengthSquared = glm::dot(data.direction, data.direction);
-    if (!finiteVector(data.position) || !finiteVector(data.direction) || !std::isfinite(directionLengthSquared) ||
-        !std::isfinite(data.innerAngleDegrees) || !std::isfinite(data.outerAngleDegrees))
+    if (state.lights.empty() || state.lights.size() > Lighting::LightState::kMaxLights)
     {
-        return TR("Light values must be finite");
+        return TR("Light count must be between 1 and the shader limit");
     }
-    if (directionLengthSquared < 1e-8f || data.innerAngleDegrees < 0.0f ||
-        data.innerAngleDegrees >= data.outerAngleDegrees || data.outerAngleDegrees >= 90.0f)
+
+    for (const auto &light : state.lights)
     {
-        return TR("Direction must be nonzero and 0 <= inner < outer < 90 degrees");
+        if (!finiteVector(light.ambient) || !finiteVector(light.diffuse) || !finiteVector(light.specular))
+        {
+            return TR("Light colors must be finite");
+        }
+
+        const QString error = std::visit(
+            [](const auto &parameters) -> QString
+            {
+                using T = std::decay_t<decltype(parameters)>;
+                if constexpr (std::is_same_v<T, Lighting::DirectionalLight>)
+                {
+                    const float lengthSquared = glm::dot(parameters.direction, parameters.direction);
+                    if (!finiteVector(parameters.direction) || !std::isfinite(lengthSquared))
+                    {
+                        return TR("Light values must be finite");
+                    }
+                    if (lengthSquared < 1e-8f)
+                    {
+                        return TR("Light direction must be nonzero");
+                    }
+                }
+                else if constexpr (std::is_same_v<T, Lighting::PointLight>)
+                {
+                    if (!finiteVector(parameters.position) || !validAttenuation(parameters.attenuation))
+                    {
+                        return TR("Point light position or attenuation is invalid");
+                    }
+                }
+                else
+                {
+                    const float lengthSquared = glm::dot(parameters.direction, parameters.direction);
+                    if (!finiteVector(parameters.position) || !finiteVector(parameters.direction) ||
+                        !std::isfinite(lengthSquared) || !validAttenuation(parameters.attenuation) ||
+                        !std::isfinite(parameters.innerAngleDegrees) || !std::isfinite(parameters.outerAngleDegrees))
+                    {
+                        return TR("Spot light values must be finite and attenuation must be valid");
+                    }
+                    if (lengthSquared < 1e-8f || parameters.innerAngleDegrees < 0.0f ||
+                        parameters.innerAngleDegrees >= parameters.outerAngleDegrees ||
+                        parameters.outerAngleDegrees >= 90.0f)
+                    {
+                        return TR("Direction must be nonzero and 0 <= inner < outer < 90 degrees");
+                    }
+                }
+                return {};
+            },
+            light.parameters);
+        if (!error.isEmpty())
+        {
+            return error;
+        }
     }
     return {};
 }
 
-bool buildPrimaryLightSpaceMatrix(const Lighting::LightConfig &config, glm::mat4 &matrix)
-{
-    if (config.lights.empty() || !config.lights.front().enabled)
-    {
-        return false;
-    }
-
-    const auto &parameters = config.lights.front().parameters;
-    glm::vec3 direction(0.0f);
-    glm::vec3 eye(0.0f);
-    glm::mat4 projection(1.0f);
-    constexpr float extent = 10.0f;
-    constexpr float nearPlane = 0.1f;
-    constexpr float farPlane = 40.0f;
-
-    if (const auto *directional = std::get_if<Lighting::DirectionalLight>(&parameters))
-    {
-        direction = directional->direction;
-        projection = glm::ortho(-extent, extent, -extent, extent, nearPlane, farPlane);
-    }
-    else if (const auto *spot = std::get_if<Lighting::SpotLight>(&parameters))
-    {
-        direction = spot->direction;
-        eye = spot->position;
-        if (!finiteVector(eye) || !std::isfinite(spot->outerAngleDegrees) ||
-            spot->outerAngleDegrees <= 0.0f || spot->outerAngleDegrees >= 90.0f)
-        {
-            qWarning() << "Invalid spot light shadow parameters";
-            return false;
-        }
-        projection = glm::perspective(glm::radians(2.0f * spot->outerAngleDegrees), 1.0f,
-                                      nearPlane, farPlane);
-    }
-    else
-    {
-        static bool warnedPointLight = false;
-        if (!warnedPointLight)
-        {
-            qWarning() << "Point-light shadows require a depth cubemap and are not supported";
-            warnedPointLight = true;
-        }
-        return false;
-    }
-
-    const float directionLengthSquared = glm::dot(direction, direction);
-    if (!finiteVector(direction) || !std::isfinite(directionLengthSquared) || directionLengthSquared < 1e-8f)
-    {
-        qWarning() << "Invalid shadow light direction";
-        return false;
-    }
-
-    direction = glm::normalize(direction);
-    if (std::holds_alternative<Lighting::DirectionalLight>(parameters))
-    {
-        eye = -direction * 20.0f;
-    }
-
-    const glm::vec3 up = std::abs(direction.y) > 0.99f
-        ? glm::vec3(0.0f, 0.0f, 1.0f)
-        : glm::vec3(0.0f, 1.0f, 0.0f);
-    matrix = projection * glm::lookAt(eye, eye + direction, up);
-    return true;
-}
 } // namespace
 
 ManageEngine::ManageEngine() : screen_render_model_(nullptr)
@@ -412,7 +416,7 @@ GraphicsEnginePtr ManageEngine::clearRender()
 GraphicsEnginePtr ManageEngine::createShadowMapPass()
 {
     ShaderPtr depth_shader =
-        std::make_shared<Shader>("shadow_depth.vert", "shadow_depth.frag", "ShadowMapPass");
+        std::make_shared<Shader>("shadow_depth.vert", "shadow_depth.frag", "ShadowRender");
     GraphicsEnginePtr engine = std::make_shared<ShadowMapPass>(OperatorAction::RenderShadow, depth_shader);
     engine->SetViewSize(width_, height_);
     return engine;
@@ -450,7 +454,9 @@ void ManageEngine::addEngine(const GraphicsEnginePtr &graphics)
     graphics->setViewData(defaultViewMatrix());
     if (graphics->getModeltype() == OperatorAction::CreatLight)
     {
-        data->position_ = light_state_.panel.position;
+        data->position_ = light_state_.lights.empty()
+                              ? Lighting::Defaults::kPrimaryPosition
+                              : lightMarkerPosition(light_state_.lights.front());
         // 灯光只是位置标记，缩小显示以免遮挡场景中的模型（类似 Blender 的灯光图标）。
         data->scale_ = glm::vec3(0.25f);
     }
@@ -505,38 +511,21 @@ void ManageEngine::initializeGl()
     }
 }
 
-// Derive the render configuration and lamp transform from the accepted panel state, then notify the UI.
+// Update the visible lamp marker from the accepted state, then notify the UI.
 void ManageEngine::syncLight()
 {
-    auto &config = light_state_.config;
-    if (config.lights.empty())
+    if (light_state_.lights.empty())
     {
-        qWarning() << "Cannot synchronize an empty light configuration";
+        qWarning() << "Cannot synchronize an empty light state";
         return;
     }
-    const auto &panel = light_state_.panel;
-    config.mode = panel.mode;
-    auto &parameters = config.lights.front().parameters;
-    // Only the primary light's parameters are derived; colors, enabled state and other presets stay intact.
-    switch (panel.type)
-    {
-    case Lighting::LightType::Directional:
-        parameters = Lighting::DirectionalLight{panel.direction};
-        break;
-    case Lighting::LightType::Point:
-        parameters = Lighting::PointLight{panel.position, light_state_.attenuation};
-        break;
-    case Lighting::LightType::Spot:
-        parameters = Lighting::SpotLight{panel.position, panel.direction, light_state_.attenuation,
-                                         panel.innerAngleDegrees, panel.outerAngleDegrees};
-        break;
-    }
+    const glm::vec3 markerPosition = lightMarkerPosition(light_state_.lights.front());
     for (const auto &graphic : list_graphic_)
     {
         if (graphic->getModeltype() == OperatorAction::CreatLight)
         {
             auto data = graphic->getMvpData();
-            data->position_ = panel.position;
+            data->position_ = markerPosition;
             data->rebuildModel();
             if (graphic->getCheck())
             {
@@ -554,17 +543,17 @@ void ManageEngine::syncLight()
     emit selectedTransformChanged();
 }
 
-// Commit all panel fields together only after validation; rejected drafts leave the scene unchanged.
-bool ManageEngine::applyLightPanelData(const Lighting::LightPanelData &data)
+// Commit the complete lighting state only after validation.
+bool ManageEngine::applyLightState(const Lighting::LightState &state)
 {
-    const QString error = validateLightPanelData(data);
+    const QString error = validateLightState(state);
     if (!error.isEmpty())
     {
-        qWarning() << "Light panel update rejected:" << error;
+        qWarning() << "Light state update rejected:" << error;
         emit lightEditRejected(error);
         return false;
     }
-    light_state_.panel = data;
+    light_state_ = state;
     syncLight();
     return true;
 }
@@ -591,22 +580,50 @@ void ManageEngine::updateSelectedTransform(const glm::vec3 &position, const glm:
         return;
     }
     auto data = (*it)->getMvpData();
+    glm::vec3 updatedPosition = position;
     if ((*it)->getModeltype() == OperatorAction::CreatLight)
     {
-        auto panel = light_state_.panel;
-        // Translation does not steer the light; only the rotation delta changes direction.
-        panel.direction = glm::vec3(rotation * glm::inverse(data->rotation_) * glm::vec4(panel.direction, 0.0f));
-        panel.position = position;
-        const QString error = validateLightPanelData(panel);
+        if (light_state_.lights.empty())
+        {
+            qWarning() << "Cannot transform a light without a primary light";
+            return;
+        }
+
+        Lighting::LightState draft = light_state_;
+        auto &primary = draft.lights.front();
+        const glm::mat4 rotationDelta = rotation * glm::inverse(data->rotation_);
+        std::visit(
+            [&position, &rotationDelta](auto &parameters)
+            {
+                using T = std::decay_t<decltype(parameters)>;
+                if constexpr (std::is_same_v<T, Lighting::DirectionalLight>)
+                {
+                    parameters.direction =
+                        glm::vec3(rotationDelta * glm::vec4(parameters.direction, 0.0f));
+                }
+                else if constexpr (std::is_same_v<T, Lighting::PointLight>)
+                {
+                    parameters.position = position;
+                }
+                else
+                {
+                    parameters.position = position;
+                    parameters.direction =
+                        glm::vec3(rotationDelta * glm::vec4(parameters.direction, 0.0f));
+                }
+            },
+            primary.parameters);
+        const QString error = validateLightState(draft);
         if (!error.isEmpty())
         {
             qWarning() << "Light transform rejected:" << error;
             emit lightEditRejected(error);
             return;
         }
-        light_state_.panel = panel;
+        updatedPosition = lightMarkerPosition(primary);
+        light_state_ = std::move(draft);
     }
-    data->position_ = position;
+    data->position_ = updatedPosition;
     data->rotation_ = rotation;
     data->scale_ = scale;
     data->rebuildModel();
@@ -683,11 +700,8 @@ void ManageEngine::paintGl()
     }
 
     bool shadowReady = false;
-    glm::mat4 lightSpaceMatrix(1.0f);
-    if (shadow_map_pass_ && shadow_map_pass_->isReady() &&
-        buildPrimaryLightSpaceMatrix(light_state_.config, lightSpaceMatrix))
+    if (shadow_map_pass_ && shadow_map_pass_->setLightState(light_state_))
     {
-        shadow_map_pass_->setLightSpaceMatrix(lightSpaceMatrix);
         shadow_map_pass_->beginRenderPass();
         for (const auto &graphic : list_graphic_)
         {
@@ -711,16 +725,22 @@ void ManageEngine::paintGl()
         {
             graphic_->getDefaultShader()->bind();
             // 每个对象各自维护变换矩阵，这里统一同步灯光参数。
-            graphic_->getDefaultShader()->setLights(light_state_.config);
+            graphic_->getDefaultShader()->setLights(light_state_);
             if (graphic_->getModeltype() == OperatorAction::CreatGrid)
             {
                 const auto shader = graphic_->getDefaultShader();
-                shader->setBool("shadowEnabled", shadowReady);
-                shader->SetInt("shadowMap", 2);
-                if (shadowReady)
+                if (shadowReady && shadow_map_pass_)
                 {
-                    shader->setMat4("lightSpaceMatrix", lightSpaceMatrix);
-                    shadow_map_pass_->bindDepthTexture(GL_TEXTURE2);
+                    const bool pointShadow = !light_state_.lights.empty() &&
+                        std::holds_alternative<Lighting::PointLight>(
+                            light_state_.lights.front().parameters);
+                    shadow_map_pass_->applyShadowToShader(
+                        shader, pointShadow ? GL_TEXTURE3 : GL_TEXTURE2);
+                }
+                else
+                {
+                    shader->setBool("shadowEnabled", false);
+                    shader->setBool("pointShadowEnabled", false);
                 }
             }
             graphic_->Draw();
