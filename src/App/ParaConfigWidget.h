@@ -38,8 +38,8 @@ class ParaConfigWidget : public QWidget
     void sigUpdatePropertyToEngine(const Utils::Material &value);
     void sigSelectModel(const QString& model_name);
     void sigUpdateTransformToEngine(const glm::vec3& position, const glm::mat4& rotation, const glm::vec3& scale);
-    // 将灯光编辑面板提交的配置转发给场景引擎。
-    void sigUpdateLightToEngine(const Lighting::LightPanelData &data);
+    // 将灯光编辑面板提交的完整状态转发给场景引擎。
+    void sigUpdateLightToEngine(const Lighting::LightState &state);
   private slots:
     void slotsTreeWidgetItemClicked(QTreeWidgetItem *item, int column);
 

@@ -55,7 +55,8 @@ set(PROJECT_SOURCES
 
 
 set(LIBS    assimp-vc142-mt)
-qt_add_executable(OpenglEngine ${PROJECT_SOURCES})
+qt_add_executable(OpenglEngine ${PROJECT_SOURCES}
+ src/Engine/Renderables/ShadowRender/PointShadow.cpp)
 
 
 

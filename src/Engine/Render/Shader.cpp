@@ -75,15 +75,16 @@ void Shader::setMaterial(const Utils::Material& material_info, bool hasDiffuseMa
     //LogInfo("Set Light Model Type: %d", material_info.light_model_type_);
 }
 
-void Shader::setLights(const Lighting::LightConfig& config)
+void Shader::setLights(const Lighting::LightState& state)
 {
 	// 将启用的场景灯紧凑地写入 shader 数组；单灯模式仅考虑第一盏灯。
 	int count = 0;
-	for (const auto& light : config.lights)
+	for (const auto& light : state.lights)
 	{
-		if (config.mode == Lighting::LightMode::Single && &light != &config.lights.front()) break;
+		if (state.mode == Lighting::LightMode::Single &&
+			&light != &state.lights.front()) break;
 		if (!light.enabled) continue;
-		if (count == Lighting::LightConfig::MaxLights)
+		if (count == Lighting::LightState::kMaxLights)
 		{
 			qWarning("Light count exceeds shader limit");
 			break;

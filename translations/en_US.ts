@@ -149,8 +149,28 @@
         <translation>Invalid light type or mode.</translation>
     </message>
     <message>
+        <source>Invalid light mode</source>
+        <translation>Invalid light mode.</translation>
+    </message>
+    <message>
         <source>Light values must be finite</source>
         <translation>Light values must be finite and cannot contain NaN or infinity.</translation>
+    </message>
+    <message>
+        <source>Light count must be between 1 and the shader limit</source>
+        <translation>Light count must be between 1 and the shader limit.</translation>
+    </message>
+    <message>
+        <source>Light direction must be nonzero</source>
+        <translation>Light direction must be nonzero.</translation>
+    </message>
+    <message>
+        <source>Point light position or attenuation is invalid</source>
+        <translation>Point light position or attenuation is invalid.</translation>
+    </message>
+    <message>
+        <source>Spot light values must be finite and attenuation must be valid</source>
+        <translation>Spot light values must be finite and attenuation must be valid.</translation>
     </message>
     <message>
         <source>Light position X</source>

@@ -190,8 +190,28 @@
         <translation>灯光类型或光源模式无效。</translation>
     </message>
     <message>
+        <source>Invalid light mode</source>
+        <translation>光源模式无效。</translation>
+    </message>
+    <message>
         <source>Light values must be finite</source>
         <translation>灯光参数必须是有限数值，不能包含 NaN 或无穷值。</translation>
+    </message>
+    <message>
+        <source>Light count must be between 1 and the shader limit</source>
+        <translation>灯光数量必须在 1 到着色器上限之间。</translation>
+    </message>
+    <message>
+        <source>Light direction must be nonzero</source>
+        <translation>灯光方向向量不能为零。</translation>
+    </message>
+    <message>
+        <source>Point light position or attenuation is invalid</source>
+        <translation>点光源的位置或衰减参数无效。</translation>
+    </message>
+    <message>
+        <source>Spot light values must be finite and attenuation must be valid</source>
+        <translation>聚光灯参数必须是有限值，且衰减参数必须有效。</translation>
     </message>
     <message>
         <source>Light position X</source>

@@ -37,19 +37,14 @@ class ManageEngine : public QObject
     void initializeGl();
     // 更新当前选中模型的材质参数。
     void setPropertyData(const Utils::Material &material_);
-    // Validate and atomically apply the full panel; reject invalid input without changing state.
-    bool applyLightPanelData(const Lighting::LightPanelData &data);
+    // Validate and atomically apply the complete lighting state.
+    bool applyLightState(const Lighting::LightState &state);
     // Update the selected object's independent transform, axes and light state.
     void updateSelectedTransform(const glm::vec3 &position, const glm::mat4 &rotation, const glm::vec3 &scale);
-    // Return the primary light's complete editing snapshot for UI feedback.
-    Lighting::LightPanelData currentLightPanelData() const
+    // Read the complete lighting state used by the UI and renderables.
+    const Lighting::LightState &lightState() const
     {
-        return light_state_.panel;
-    }
-    // Read the synchronized world-space configuration used by all renderables.
-    const Lighting::LightConfig &lightConfig() const
-    {
-        return light_state_.config;
+        return light_state_;
     }
 
   private:
