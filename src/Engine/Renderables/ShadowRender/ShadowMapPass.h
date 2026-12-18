@@ -7,7 +7,6 @@ class ShadowMapPass : public GraphicsEngine
 {
 public:
 	explicit ShadowMapPass(OperatorAction type);
-	ShadowMapPass(OperatorAction type, std::shared_ptr<Shader> shader);
 	~ShadowMapPass();
 	void InitBufferData() override;
 	void Draw() override;
