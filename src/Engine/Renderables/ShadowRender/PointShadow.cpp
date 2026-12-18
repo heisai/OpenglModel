@@ -3,37 +3,8 @@
 #include <QDebug>
 #include <QOpenGLContext>
 #include <cmath>
-
-namespace
+bool PointShadow::onInitialize(int width, int height)
 {
-bool finiteMatrix(const glm::mat4& matrix)
-{
-    for (int column = 0; column < 4; ++column)
-    {
-        for (int row = 0; row < 4; ++row)
-        {
-            if (!std::isfinite(matrix[column][row]))
-            {
-                return false;
-            }
-        }
-    }
-    return true;
-}
-}
-
-PointShadow::PointShadow(std::shared_ptr<Shader> depthShader)
-{
-	Q_UNUSED(depthShader);
-}
-
-bool PointShadow::initialize(int width, int height)
-{
-    if (!QOpenGLContext::currentContext() || !initializeOpenGLFunctions())
-    {
-        qWarning() << "PointShadow: failed to initialize OpenGL functions";
-        return false;
-    }
     if (width <= 0 || height <= 0 || width != height)
     {
         qWarning() << "PointShadow: cubemap face dimensions must be positive and square";
@@ -42,26 +13,16 @@ bool PointShadow::initialize(int width, int height)
 
     width_ = width;
     height_ = height;
-    if (!cube_shader_)
-    {
-        cube_shader_ = std::make_shared<Shader>(
-            "shadow_cube_depth.vert", "shadow_cube_depth.frag",
-            "shadow_cube_depth.geom", "ShadowRender");
-    }
-    if (cube_shader_->vs_sourcecode.empty() || cube_shader_->fs_sourcecode.empty() ||
-        cube_shader_->gs_sourcecode.empty())
-    {
-        qWarning() << "PointShadow: cubemap depth shader files are missing or empty";
-        cube_shader_.reset();
-        return false;
-    }
-    if (cube_shader_->ShaderPromger == 0)
-    {
-        cube_shader_->CreatProgram();
-    }
+    cube_shader_ = std::make_shared<Shader>(
+        "shadow_cube_depth.vert", "shadow_cube_depth.frag",
+        "shadow_cube_depth.geom", "ShadowRender");
+    cube_shader_->CreatProgram();
     GLint link_status = GL_FALSE;
-    glGetProgramiv(cube_shader_->ShaderPromger, GL_LINK_STATUS, &link_status);
-    if (link_status != GL_TRUE)
+    if (cube_shader_->ShaderPromger != 0)
+    {
+        glGetProgramiv(cube_shader_->ShaderPromger, GL_LINK_STATUS, &link_status);
+    }
+    if (cube_shader_->ShaderPromger == 0 || link_status != GL_TRUE)
     {
         qWarning() << "PointShadow: depth shader program failed to link";
         return false;
@@ -112,10 +73,7 @@ bool PointShadow::prepare(const Lighting::LightState &state)
         return false;
     }
     const auto* point = std::get_if<Lighting::PointLight>(&state.lights.front().parameters);
-    if (!point ||
-        !std::isfinite(point->position.x) ||
-        !std::isfinite(point->position.y) ||
-        !std::isfinite(point->position.z))
+    if (!point || !Utils::isFinite(point->position))
     {
         qWarning() << "PointShadow: invalid point light parameters";
         return false;
@@ -144,7 +102,7 @@ bool PointShadow::prepare(const Lighting::LightState &state)
     {
         light_view_projection_[face] = projection * glm::lookAt(
             light_position_, light_position_ + directions[face], up_vectors[face]);
-        if (!finiteMatrix(light_view_projection_[face]))
+        if (!Utils::isFinite(light_view_projection_[face]))
         {
             qWarning() << "PointShadow: failed to calculate a finite cubemap matrix";
             return false;

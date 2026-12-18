@@ -26,21 +26,30 @@ struct Attenuation {
 
 struct DirectionalLight {
     glm::vec3 direction{Defaults::kPrimaryDirection};
+    static constexpr LightType type = LightType::Directional;
 };
 
 struct PointLight {
     glm::vec3 position{Defaults::kPrimaryPosition};
+    static constexpr LightType type = LightType::Point;
     Attenuation attenuation;
 };
 
 struct SpotLight {
+    static constexpr LightType type = LightType::Spot;
     glm::vec3 position{Defaults::kSpotPosition};
     glm::vec3 direction{Defaults::kSpotDirection};
     Attenuation attenuation;
     float innerAngleDegrees = Defaults::kInnerAngleDegrees;
     float outerAngleDegrees = Defaults::kOuterAngleDegrees;
 };
-
+using LightParameters = std::variant<DirectionalLight, PointLight, SpotLight>;
+inline LightType typeOf(const LightParameters& parameters)
+{
+    return std::visit([](const auto& light) {
+        return std::remove_cvref_t<decltype(light)>::type;
+    }, parameters);
+}
 struct Light {
     bool enabled = true;
     glm::vec3 ambient{0.2f};

@@ -5,10 +5,9 @@
 class DirectionalShadow final : public ShadowBase
 {
 public:
-	explicit DirectionalShadow(std::shared_ptr<Shader> depthShader);
+	explicit DirectionalShadow() = default;
 	~DirectionalShadow() override;
 
-	bool initialize(int width, int height) override;
 	bool prepare(const Lighting::LightState& state) override;
 	bool isReady() const override;
 	GLuint framebuffer() const override { return depth_fbo_; }
@@ -19,6 +18,9 @@ public:
 	ShaderPtr getShader() const override { return depth_shader_; }
 
 	void applyShadowToShader(const std::shared_ptr<Shader> &shader, GLenum textureUnit) override;
+
+protected:
+	bool onInitialize(int width, int height) override;
 
 private:
 	std::shared_ptr<Shader> depth_shader_;

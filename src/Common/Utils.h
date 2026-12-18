@@ -13,6 +13,7 @@
 #include<optional>
 #include<cstdint>
 #include<unordered_set>
+#include<cmath>
 #include"Translator.h"
 namespace fs = std::filesystem;
 
@@ -48,6 +49,24 @@ namespace Utils {
         (result /= ... /= fs::path(std::forward<Args>(args)));
 
         return (GetProjectRootPath() / "src" / "Engine" / "Renderables" / result).string();
+    }
+
+    // 判断标量是否为有限值（不含 NaN / Inf）
+    inline bool isFinite(float value) { return std::isfinite(value); }
+    inline bool isFinite(double value) { return std::isfinite(value); }
+
+    // 判断 glm 向量/矩阵的所有元素是否都是有限值；矩阵按列向量递归检查
+    template <template <typename, glm::precision> class GlmType, typename T, glm::precision P>
+    inline bool isFinite(const GlmType<T, P>& value)
+    {
+        for (glm::length_t i = 0; i < value.length(); ++i)
+        {
+            if (!isFinite(value[i]))
+            {
+                return false;
+            }
+        }
+        return true;
     }
 
 	// 单个材质条目（Phong/Blinn-Phong 常用四元组）

@@ -4,62 +4,29 @@
 #include <QOpenGLContext>
 #include <cmath>
 
-namespace
-{
-bool finiteVector(const glm::vec3& value)
-{
-	return std::isfinite(value.x) && std::isfinite(value.y) && std::isfinite(value.z);
-}
 
-bool finiteMatrix(const glm::mat4& matrix)
-{
-	for (int column = 0; column < 4; ++column)
-	{
-		for (int row = 0; row < 4; ++row)
-		{
-			if (!std::isfinite(matrix[column][row]))
-			{
-				return false;
-			}
-		}
-	}
-	return true;
-}
-}
-
-DirectionalShadow::DirectionalShadow(std::shared_ptr<Shader> depthShader)
-	: depth_shader_(std::move(depthShader))
-{
-}
 
 DirectionalShadow::~DirectionalShadow()
 {
 	releaseGL();
 }
 
-bool DirectionalShadow::initialize(int width, int height)
+bool DirectionalShadow::onInitialize(int width, int height)
 {
-	if (!QOpenGLContext::currentContext() || !initializeOpenGLFunctions())
-	{
-		qWarning() << "DirectionalShadow: failed to initialize OpenGL functions";
-		return false;
-	}
-
 	width_ = width;
 	height_ = height;
 
-	if (!depth_shader_)
+	depth_shader_ = std::make_shared<Shader>(
+		"shadow_depth.vert", "shadow_depth.frag", "ShadowRender");
+	depth_shader_->CreatProgram();
+	GLint link_status = GL_FALSE;
+	if (depth_shader_->ShaderPromger != 0)
 	{
-		depth_shader_ = std::make_shared<Shader>(
-			"shadow_depth.vert", "shadow_depth.frag", "ShadowRender");
+		glGetProgramiv(depth_shader_->ShaderPromger, GL_LINK_STATUS, &link_status);
 	}
-	if (depth_shader_->ShaderPromger == 0)
+	if (depth_shader_->ShaderPromger == 0 || link_status != GL_TRUE)
 	{
-		depth_shader_->CreatProgram();
-	}
-	if (depth_shader_->ShaderPromger == 0)
-	{
-		qWarning() << "DirectionalShadow: depth shader program creation failed";
+		qWarning() << "DirectionalShadow: depth shader program failed to link";
 		return false;
 	}
 
@@ -120,32 +87,13 @@ bool DirectionalShadow::prepare(const Lighting::LightState& state)
 		direction = directional->direction;
 		projection = glm::ortho(-extent, extent, -extent, extent, nearPlane, farPlane);
 	}
-	else if (const auto* spot = std::get_if<Lighting::SpotLight>(&parameters))
-	{
-		direction = spot->direction;
-		eye = spot->position;
-		if (!finiteVector(eye) || !std::isfinite(spot->outerAngleDegrees) ||
-			spot->outerAngleDegrees <= 0.0f || spot->outerAngleDegrees >= 90.0f)
-		{
-			qWarning() << "DirectionalShadow: invalid spot light shadow parameters";
-			return false;
-		}
-		projection = glm::perspective(glm::radians(2.0f * spot->outerAngleDegrees), 1.0f,
-			nearPlane, farPlane);
-	}
 	else
 	{
-		static bool warnedPointLight = false;
-		if (!warnedPointLight)
-		{
-			qWarning() << "DirectionalShadow: point-light shadows require a depth cubemap";
-			warnedPointLight = true;
-		}
 		return false;
 	}
 
 	const float directionLengthSquared = glm::dot(direction, direction);
-	if (!finiteVector(direction) || !std::isfinite(directionLengthSquared) ||
+	if (!Utils::isFinite(direction) || !std::isfinite(directionLengthSquared) ||
 		directionLengthSquared < 1e-8f)
 	{
 		qWarning() << "DirectionalShadow: invalid shadow light direction";
@@ -162,7 +110,7 @@ bool DirectionalShadow::prepare(const Lighting::LightState& state)
 		? glm::vec3(0.0f, 0.0f, 1.0f)
 		: glm::vec3(0.0f, 1.0f, 0.0f);
 	light_view_projection_ = projection * glm::lookAt(eye, eye + direction, up);
-	return finiteMatrix(light_view_projection_);
+	return Utils::isFinite(light_view_projection_);
 }
 
 bool DirectionalShadow::isReady() const
@@ -174,7 +122,7 @@ bool DirectionalShadow::isReady() const
 void DirectionalShadow::draw(const ShadowDepthGeometry& geometry)
 {
 	if (!isReady() || geometry.vao == 0 ||
-		!finiteMatrix(light_view_projection_) || !finiteMatrix(geometry.model))
+		!Utils::isFinite(light_view_projection_) || !Utils::isFinite(geometry.model))
 	{
 		return;
 	}

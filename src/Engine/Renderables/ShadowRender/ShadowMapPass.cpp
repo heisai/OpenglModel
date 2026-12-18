@@ -3,26 +3,19 @@
 #include <QDebug>
 #include <QOpenGLContext>
 #include "PointShadow.h"
+#include "SpotShadow.h"
 
-ShadowMapPass::ShadowMapPass(OperatorAction type, std::shared_ptr<Shader> shader)
-	: GraphicsEngine(type, shader)
+ShadowMapPass::ShadowMapPass(OperatorAction type)
+	: GraphicsEngine(type)
 {
-	if (!default_shader_)
-	{
-		default_shader_ = std::make_shared<Shader>("shadow_depth.vert", "shadow_depth.frag", "ShadowRender");
-	}
 	//注册各类光源的阴影实现
-	shadow_map_[Lighting::LightType::Directional] = std::make_unique<DirectionalShadow>(default_shader_);
-	shadow_map_[Lighting::LightType::Point] = std::make_unique<PointShadow>(default_shader_);
+	shadow_map_[Lighting::LightType::Directional] = std::make_unique<DirectionalShadow>();
+	shadow_map_[Lighting::LightType::Point] = std::make_unique<PointShadow>();
+	shadow_map_[Lighting::LightType::Spot] = std::make_unique<SpotShadow>();
 	m_Width = 2048;
 	m_Height = 2048;
 	// 设置默认阴影贴图的宽高
 	active_shadow_ = shadow_map_[Lighting::LightType::Directional].get();
-}
-
-ShadowMapPass::ShadowMapPass(OperatorAction type)
-	: ShadowMapPass(type, nullptr)
-{
 }
 
 ShadowMapPass::~ShadowMapPass()
@@ -40,9 +33,13 @@ void ShadowMapPass::InitBufferData()
 {
 	for (auto& [type, shadow] : shadow_map_)
 	{
-		if (!shadow || shadow->isReady())
+		if (!shadow)
 		{
 			LogInfo("ShadowMapPass: shadow implementation for light type " + std::to_string(static_cast<int>(type)) + " is null");
+			continue;
+		}
+		if (shadow->isReady())
+		{
 			continue;
 		}
 		if (!shadow->initialize(m_Width, m_Height))
@@ -81,19 +78,16 @@ bool ShadowMapPass::setLightState(const Lighting::LightState& state)
 	{
 		return false;
 	}	
-	// 根据同步后的光源参数选择阴影实现；平行光和聚光共用实现。
 	const auto& parameters = state.lights.front().parameters;
-	const auto key = std::holds_alternative<Lighting::PointLight>(parameters)
-		? Lighting::LightType::Point
-		: Lighting::LightType::Directional;
-	auto active = getActiveShadow(key);
+	Lighting::LightType type = Lighting::typeOf(parameters);
+	auto active = getActiveShadow(type);
 	if (active)
 	{
 		active_shadow_ = active;
 	}
 	else
 	{
-		LogInfo("ShadowMapPass: no shadow implementation for light type " + std::to_string(static_cast<int>(key)));
+		LogInfo("ShadowMapPass: no shadow implementation for light type " + std::to_string(static_cast<int>(type)));
 		return false;
 	}
 	return isReady() && active_shadow_->prepare(state);

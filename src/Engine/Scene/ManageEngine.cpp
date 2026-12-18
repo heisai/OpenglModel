@@ -1,16 +1,11 @@
 ﻿#include "ManageEngine.h"
 #include "../../Common/Translator.h"
+#include "../../Common/Utils.h"
 #include <cmath>
 #include <type_traits>
 
 namespace
 {
-// 校验三维向量是否有限，防止 NaN/Inf 进入场景状态。
-bool finiteVector(const glm::vec3 &value)
-{
-    return std::isfinite(value.x) && std::isfinite(value.y) && std::isfinite(value.z);
-}
-
 glm::vec3 lightMarkerPosition(const Lighting::Light &light)
 {
     if (const auto *point = std::get_if<Lighting::PointLight>(&light.parameters))
@@ -64,7 +59,7 @@ QString validateLightState(const Lighting::LightState &state)
 
     for (const auto &light : state.lights)
     {
-        if (!finiteVector(light.ambient) || !finiteVector(light.diffuse) || !finiteVector(light.specular))
+        if (!Utils::isFinite(light.ambient) || !Utils::isFinite(light.diffuse) || !Utils::isFinite(light.specular))
         {
             return TR("Light colors must be finite");
         }
@@ -76,7 +71,7 @@ QString validateLightState(const Lighting::LightState &state)
                 if constexpr (std::is_same_v<T, Lighting::DirectionalLight>)
                 {
                     const float lengthSquared = glm::dot(parameters.direction, parameters.direction);
-                    if (!finiteVector(parameters.direction) || !std::isfinite(lengthSquared))
+                    if (!Utils::isFinite(parameters.direction) || !std::isfinite(lengthSquared))
                     {
                         return TR("Light values must be finite");
                     }
@@ -87,7 +82,7 @@ QString validateLightState(const Lighting::LightState &state)
                 }
                 else if constexpr (std::is_same_v<T, Lighting::PointLight>)
                 {
-                    if (!finiteVector(parameters.position) || !validAttenuation(parameters.attenuation))
+                    if (!Utils::isFinite(parameters.position) || !validAttenuation(parameters.attenuation))
                     {
                         return TR("Point light position or attenuation is invalid");
                     }
@@ -95,7 +90,7 @@ QString validateLightState(const Lighting::LightState &state)
                 else
                 {
                     const float lengthSquared = glm::dot(parameters.direction, parameters.direction);
-                    if (!finiteVector(parameters.position) || !finiteVector(parameters.direction) ||
+                    if (!Utils::isFinite(parameters.position) || !Utils::isFinite(parameters.direction) ||
                         !std::isfinite(lengthSquared) || !validAttenuation(parameters.attenuation) ||
                         !std::isfinite(parameters.innerAngleDegrees) || !std::isfinite(parameters.outerAngleDegrees))
                     {
@@ -415,9 +410,7 @@ GraphicsEnginePtr ManageEngine::clearRender()
 
 GraphicsEnginePtr ManageEngine::createShadowMapPass()
 {
-    ShaderPtr depth_shader =
-        std::make_shared<Shader>("shadow_depth.vert", "shadow_depth.frag", "ShadowRender");
-    GraphicsEnginePtr engine = std::make_shared<ShadowMapPass>(OperatorAction::RenderShadow, depth_shader);
+    GraphicsEnginePtr engine = std::make_shared<ShadowMapPass>(OperatorAction::RenderShadow);
     engine->SetViewSize(width_, height_);
     return engine;
 }
@@ -560,15 +553,7 @@ bool ManageEngine::applyLightState(const Lighting::LightState &state)
 
 void ManageEngine::updateSelectedTransform(const glm::vec3 &position, const glm::mat4 &rotation, const glm::vec3 &scale)
 {
-    bool finiteRotation = true;
-    for (int column = 0; column < 4; ++column)
-    {
-        for (int row = 0; row < 4; ++row)
-        {
-            finiteRotation = finiteRotation && std::isfinite(rotation[column][row]);
-        }
-    }
-    if (!finiteVector(position) || !finiteVector(scale) || !finiteRotation || scale.x <= 0.0f || scale.y <= 0.0f ||
+    if (!Utils::isFinite(position) || !Utils::isFinite(scale) || !Utils::isFinite(rotation) || scale.x <= 0.0f || scale.y <= 0.0f ||
         scale.z <= 0.0f)
     {
         qWarning() << "Invalid object transform";
